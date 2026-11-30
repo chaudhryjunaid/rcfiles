@@ -6,7 +6,7 @@
 # Set font-family/font-size with the repo's set-font.sh. Ghostty bundles
 # JetBrains Mono and the Nerd Font symbols, so icons render whatever the
 # family, and a missing font falls back to JetBrains Mono.
-font-family = Aglet Mono
+font-family = Victor Mono
 font-size = 20
 
 # ── THEME ────────────────────────────────────────────────────────────────────
@@ -14,7 +14,7 @@ font-size = 20
 # repo's gogh script, then run `ghostty +list-themes`, press w to save the
 # pick to auto/theme.ghostty (per machine, untracked; included at the end
 # of this file so it wins), and reload.
-theme = Gogh Papercolor Dark
+#theme = GitHub Light Default
 
 # ── WINDOW ───────────────────────────────────────────────────────────────────
 window-padding-x = 8
