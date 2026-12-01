@@ -6,8 +6,8 @@
 # Set font-family/font-size with the repo's set-font.sh. Ghostty bundles
 # JetBrains Mono and the Nerd Font symbols, so icons render whatever the
 # family, and a missing font falls back to JetBrains Mono.
-font-family = Victor Mono
-font-size = 20
+font-family = Dossier
+font-size = 22
 
 # ── THEME ────────────────────────────────────────────────────────────────────
 # Default theme, used until one is picked. To switch: install with the
