@@ -71,9 +71,9 @@ ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 # ~/.zsh_plugins.txt starts with ez-compinit, which runs compinit for us.
 # Autosuggestions and highlighting are kind:defer: they load just after the
 # first prompt appears.
-# Install: git clone --depth=1 https://github.com/mattmc3/antidote.git ~/sh/antidote
-if [ -f ~/sh/antidote/antidote.zsh ]; then
-  source ~/sh/antidote/antidote.zsh
+# Installed by setup/common.sh in the upstream Git install location.
+if [ -f "${ZDOTDIR:-$HOME}/.antidote/antidote.zsh" ]; then
+  source "${ZDOTDIR:-$HOME}/.antidote/antidote.zsh"
   antidote load ~/.zsh_plugins.txt
 else
   autoload -Uz compinit && compinit
@@ -117,8 +117,10 @@ zle -N edit-command-line
 bindkey '^X^E' edit-command-line
 
 # .zshrc is only sourced by interactive shells, so no interactivity guard needed.
-# liquidprompt, cloned to ~/sh/liquidprompt by setup/common.sh.
-[ -f ~/sh/liquidprompt/liquidprompt ] && . ~/sh/liquidprompt/liquidprompt
+# Liquidprompt, installed in the user data directory by setup/common.sh.
+liquidprompt_script="${XDG_DATA_HOME:-$HOME/.local/share}/liquidprompt/liquidprompt"
+[ -f "$liquidprompt_script" ] && . "$liquidprompt_script"
+unset liquidprompt_script
 
 # Per-machine overrides (untracked); last so they win.
 [ -f ~/.zshrc.machine ] && source ~/.zshrc.machine

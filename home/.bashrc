@@ -37,8 +37,10 @@ command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init bash)"
 # fzf key-bindings and completion.
 command -v fzf >/dev/null 2>&1 && source <(fzf --bash)
 
-# liquidprompt, cloned to ~/sh/liquidprompt by setup/common.sh.
-[ -f ~/sh/liquidprompt/liquidprompt ] && . ~/sh/liquidprompt/liquidprompt
+# Liquidprompt, installed in the user data directory by setup/common.sh.
+liquidprompt_script="${XDG_DATA_HOME:-$HOME/.local/share}/liquidprompt/liquidprompt"
+[ -f "$liquidprompt_script" ] && . "$liquidprompt_script"
+unset liquidprompt_script
 
 # Per-machine overrides (untracked); last so they win.
 [ -f ~/.bashrc.machine ] && . ~/.bashrc.machine

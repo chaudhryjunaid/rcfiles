@@ -81,11 +81,11 @@ update_mise() {
 }
 
 update_shell_plugins() {
-    local dir rc=0
-    if [ -f "$HOME/sh/antidote/antidote.zsh" ] && command -v zsh >/dev/null 2>&1; then
-        zsh -c 'source ~/sh/antidote/antidote.zsh && antidote update' || rc=1
+    local dir rc=0 antidote_script="${ZDOTDIR:-$HOME}/.antidote/antidote.zsh"
+    if [ -f "$antidote_script" ] && command -v zsh >/dev/null 2>&1; then
+        zsh -c 'source "$1" && antidote update' zsh "$antidote_script" || rc=1
     fi
-    git_pull_dir "$HOME/sh/liquidprompt" || rc=1
+    git_pull_dir "${XDG_DATA_HOME:-$HOME/.local/share}/liquidprompt" || rc=1
     for dir in "$HOME"/.config/tmux/plugins/*/; do
         git_pull_dir "${dir%/}" || rc=1
     done

@@ -121,12 +121,12 @@ git-crypt and git-lfs), tmux, build tools and clipboard tools.
 `setup/common.sh` registers git-lfs's filters system-wide, in
 `/etc/gitconfig`, and hides the vim, nvim, info and texdoctk launchers from
 the app grid (a `NoDisplay=true` copy of each in
-`~/.local/share/applications`; delete the copy to bring one back). antidote and
-liquidprompt are cloned from GitHub into `~/sh`.
+`~/.local/share/applications`; delete the copy to bring one back). The setup
+script clones Antidote into `${ZDOTDIR:-$HOME}/.antidote` and Liquidprompt into
+`${XDG_DATA_HOME:-$HOME/.local/share}/liquidprompt`.
 
 ## Required
-- **zsh** — shell; plugins are managed by antidote (cloned to `~/sh/antidote`
-  by the setup script)
+- **zsh** — shell; plugins are managed by Antidote
 - **neovim** (latest stable, via mise; pin with `mise use -g neovim@<version>`)
   — the only editor configured here: `EDITOR`/`VISUAL` in shells and, through
   `~/.config/environment.d`, the desktop session; git's `core.editor`;
@@ -154,9 +154,9 @@ liquidprompt are cloned from GitHub into `~/sh`.
 
 ## zsh prompt & integrations
 - **liquidprompt** — feature-rich prompt, cloned from its `stable` branch
-  (the latest release) to `~/sh/liquidprompt` by the setup script; update it
-  with `git -C ~/sh/liquidprompt pull`. Tuned in
-  `~/.config/liquidpromptrc` to show git/VCS state, runtime, jobs, load, battery,
+  (the latest release) by the setup script. Update it with
+  `git -C "${XDG_DATA_HOME:-$HOME/.local/share}/liquidprompt" pull`.
+  Tuned in `~/.config/liquidpromptrc` to show git/VCS state, runtime, jobs, load, battery,
   virtualenv, return code and more
 - **antidote** plugins, listed in `.zsh_plugins.txt` (order matters):
   zsh-completions, ez-compinit (runs compinit), **fzf-tab** (replaces the

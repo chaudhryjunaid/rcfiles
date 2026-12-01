@@ -75,7 +75,7 @@ case "$login_shell" in
     */zsh) ok "login shell is zsh" ;;
     *) bad "login shell is $login_shell; run: chsh -s \"\$(command -v zsh)\"" ;;
 esac
-for dir in "$HOME/sh/antidote" "$HOME/sh/liquidprompt" \
+for dir in "${ZDOTDIR:-$HOME}/.antidote" "${XDG_DATA_HOME:-$HOME/.local/share}/liquidprompt" \
     "$HOME/.config/tmux/plugins/tmux-resurrect" "$HOME/.config/tmux/plugins/tmux-continuum"; do
     if [ -d "$dir" ]; then
         ok "${dir/#$HOME/\~} installed"

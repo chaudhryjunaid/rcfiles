@@ -28,13 +28,12 @@ if command -v git-lfs >/dev/null 2>&1; then
     $SUDO git lfs install --system --skip-repo >/dev/null
 fi
 
-# Antidote (zsh plugin manager) — sourced from ~/sh/antidote by .zshrc.
-clone_once https://github.com/mattmc3/antidote.git "$HOME/sh/antidote"
+# Antidote (zsh plugin manager) — use the upstream Git install location.
+clone_once https://github.com/mattmc3/antidote.git "${ZDOTDIR:-$HOME}/.antidote"
 
-# liquidprompt (prompt), latest release — sourced from ~/sh/liquidprompt by
-# .zshrc and .bashrc.
+# Liquidprompt (prompt), latest release — sourced by .zshrc and .bashrc.
 clone_once https://github.com/liquidprompt/liquidprompt.git \
-    "$HOME/sh/liquidprompt" --branch stable
+    "${XDG_DATA_HOME:-$HOME/.local/share}/liquidprompt" --branch stable
 
 # tmux session save/restore plugins, loaded by ~/.config/tmux/tmux.conf.
 clone_once https://github.com/tmux-plugins/tmux-resurrect.git \
