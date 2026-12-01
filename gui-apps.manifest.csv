@@ -14,8 +14,6 @@ Editors and dev tools,TablePlus,https://tableplus.com,"database client (SQL data
 Writing and documents,Obsidian,https://obsidian.md,Markdown notes,.deb from the homepage: obsidian,,
 Writing and documents,Typora,https://typora.io,Markdown editor,"apt, from downloads.typora.io's repo: typora",,
 Writing and documents,Foliate,https://johnfactotum.github.io/foliate/,e-book reader,apt: foliate,foliate,foliate
-Writing and documents,Stirling-PDF,https://github.com/Stirling-Tools/Stirling-PDF,"PDF toolkit (merge, split, convert, OCR, ...), runs as a local web app",.deb from the homepage: stirling-pdf,,
-Writing and documents,Super Productivity,https://github.com/super-productivity/super-productivity,"to-do list and time tracker with timeboxing, Pomodoro and Jira/GitHub sync",snap: superproductivity,,
 Communication,Slack,https://slack.com,team chat,.deb from the homepage: slack-desktop,,
 Communication,WhatsApp Web,https://web.whatsapp.com,messaging,Chrome: Install page as app,,
 "Sync, backup and downloads",Dropbox,https://www.dropbox.com/,sync your files across computers and to the web,"apt, from linux.dropbox.com's repo: dropbox",,
@@ -24,9 +22,9 @@ System,GNOME Tweaks,https://gitlab.gnome.org/GNOME/gnome-tweaks,extra GNOME sett
 System,Extension Manager,https://github.com/mjakeman/extension-manager,installs the GNOME extensions below,apt: gnome-shell-extension-manager,gnome-shell-extension-manager,
 System,Mission Center,https://flathub.org/apps/io.missioncenter.MissionCenter,task manager and system monitor,flatpak: io.missioncenter.MissionCenter,,
 System,Bitwarden,https://www.bitwarden.com/,password manager,flatpak: com.bitwarden.desktop,,
-System,Bazaar,https://usebazaar.org/,app store for Flathub apps,flatpak: io.github.kolunmi.Bazaar,,
 System,Flatseal,https://github.com/tchx84/flatseal,manage Flatpak permissions,flatpak: com.github.tchx84.Flatseal,,
 GNOME extensions,Vitals,https://extensions.gnome.org/extension/1460/vitals/,system stats in the top bar,extension: Vitals@CoreCoding.com,,
 GNOME extensions,Clipboard Indicator,https://github.com/Tudmotu/gnome-shell-extension-clipboard-indicator,clipboard history in the top bar,extension: clipboard-indicator@tudmotu.com,,
 GNOME extensions,Just Perfection,https://gitlab.gnome.org/jrahmatzadeh/just-perfection,hide and tweak GNOME Shell's UI elements,extension: just-perfection-desktop@just-perfection,,
 GNOME extensions,Places Status Indicator,https://gitlab.gnome.org/GNOME/gnome-shell-extensions,"places menu (home, bookmarks, drives) in the top bar",apt: gnome-shell-extension-places-menu,gnome-shell-extension-places-menu,gnome-shell-extension-places-menu
+GNOME extensions,Bluetooth Battery Meter,https://github.com/maniacx/Bluetooth-Battery-Meter,battery levels of Bluetooth devices in the top bar and Bluetooth menu,extension: Bluetooth-Battery-Meter@maniacx.github.com,,
