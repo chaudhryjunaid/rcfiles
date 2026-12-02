@@ -38,6 +38,10 @@ dust = "latest"
 uv = "latest"
 tokei = "latest"      # built with cargo (rustup): no release binaries past 12.x
 lazygit = "latest"    # git TUI (config: ~/.config/lazygit/config.yml)
+lazydocker = "latest"  # Docker TUI
+lnav = "latest"        # log file viewer
+lazyjournal = "latest" # journal, container and file log viewer
+yazi = "latest"        # terminal file manager
 tealdeer = "latest"   # `tldr <command>`: short examples instead of the man page
 gh = "latest"         # GitHub CLI (auth and settings in ~/.config/gh)
 jless = "latest"      # interactive JSON viewer: `jless file.json`, `curl ... | jless`
@@ -46,5 +50,7 @@ ast-grep = "latest"   # structural code search/rewrite: `ast-grep -p 'foo($A)'` 
 yq = "latest"         # jq for YAML/TOML/XML (mikefarah/yq)
 just = "latest"       # command runner: recipes in a justfile
 direnv = "latest"     # per-directory .envrc (hooked in .zshrc/.bashrc)
+# Pin the upstream static binary release. Ncdu 2.9.2 is source-only.
+"aqua:dev.yorhel.nl/ncdu" = "2.9.1"
 # Not in mise's registry: prebuilt GitHub release binaries.
 "github:dalance/procs" = "latest"

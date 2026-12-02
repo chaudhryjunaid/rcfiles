@@ -101,7 +101,8 @@ Developer CLI tools are installed and versioned by
 `home/.config/mise/config.toml` (linked to `~/.config/mise/config.toml`):
 neovim, tree-sitter, node, go, java (Temurin, current LTS), fzf, ripgrep, fd,
 bat, delta, zoxide, eza, duf, dust, btop, procs, jq, yq, hyperfine, tokei, uv,
-shellcheck, shfmt, lazygit, tealdeer, gh (GitHub CLI), jless (JSON viewer),
+shellcheck, shfmt, lazygit, lazydocker, lnav, lazyjournal, yazi, ncdu (pinned
+to an exact version), tealdeer, gh (GitHub CLI), jless (JSON viewer),
 ast-grep (structural code search), just (command runner), direnv
 (per-directory `.envrc`, hooked in `.zshrc`/`.bashrc`)
 and edit (Microsoft Edit, a simple terminal editor). `mise activate` also sets
