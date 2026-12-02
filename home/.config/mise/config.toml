@@ -42,5 +42,9 @@ tealdeer = "latest"   # `tldr <command>`: short examples instead of the man page
 gh = "latest"         # GitHub CLI (auth and settings in ~/.config/gh)
 jless = "latest"      # interactive JSON viewer: `jless file.json`, `curl ... | jless`
 edit = "latest"       # Microsoft Edit: simple terminal editor with menus and mouse
+ast-grep = "latest"   # structural code search/rewrite: `ast-grep -p 'foo($A)'` (also `sg`)
+yq = "latest"         # jq for YAML/TOML/XML (mikefarah/yq)
+just = "latest"       # command runner: recipes in a justfile
+direnv = "latest"     # per-directory .envrc (hooked in .zshrc/.bashrc)
 # Not in mise's registry: prebuilt GitHub release binaries.
 "github:dalance/procs" = "latest"

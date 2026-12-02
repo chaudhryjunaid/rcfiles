@@ -34,6 +34,9 @@ bind '"\C-w": unix-filename-rubout'
 # zoxide
 command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init bash)"
 
+# direnv: load/unload a directory's .envrc on cd (`direnv allow` once per file)
+command -v direnv >/dev/null 2>&1 && eval "$(direnv hook bash)"
+
 # fzf key-bindings and completion.
 command -v fzf >/dev/null 2>&1 && source <(fzf --bash)
 

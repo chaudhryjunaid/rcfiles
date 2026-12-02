@@ -82,6 +82,9 @@ fi
 # zoxide
 command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"
 
+# direnv: load/unload a directory's .envrc on cd (`direnv allow` once per file)
+command -v direnv >/dev/null 2>&1 && eval "$(direnv hook zsh)"
+
 # Up/Down: move inside a multi-line command first, then search history for
 # entries starting with what's typed so far (empty line = plain history).
 autoload -Uz up-line-or-beginning-search down-line-or-beginning-search

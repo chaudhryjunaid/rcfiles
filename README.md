@@ -100,8 +100,10 @@ Developer CLI tools are installed and versioned by
 [**mise**](https://mise.jdx.dev), from the tracked global config
 `home/.config/mise/config.toml` (linked to `~/.config/mise/config.toml`):
 neovim, tree-sitter, node, go, java (Temurin, current LTS), fzf, ripgrep, fd,
-bat, delta, zoxide, eza, duf, dust, btop, procs, jq, hyperfine, tokei, uv,
-shellcheck, shfmt, lazygit, tealdeer, gh (GitHub CLI), jless (JSON viewer)
+bat, delta, zoxide, eza, duf, dust, btop, procs, jq, yq, hyperfine, tokei, uv,
+shellcheck, shfmt, lazygit, tealdeer, gh (GitHub CLI), jless (JSON viewer),
+ast-grep (structural code search), just (command runner), direnv
+(per-directory `.envrc`, hooked in `.zshrc`/`.bashrc`)
 and edit (Microsoft Edit, a simple terminal editor). `mise activate` also sets
 `JAVA_HOME` and `GOROOT`; the config turns off mise's per-version `GOBIN`, so
 `go install` puts binaries in `$GOPATH/bin` (`~/.local/share/go/bin`, set and
