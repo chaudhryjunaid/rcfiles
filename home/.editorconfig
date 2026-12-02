@@ -15,6 +15,9 @@ tab_width = 2
 [*.{sh,lua,py,js,jsx,ts,tsx,html,css,es6,sass}]
 max_line_length = 120
 
+[{*.sh,.bashrc,.profile}]
+switch_case_indent = true
+
 # PEP 8 indentation (overrides the 2 above).
 [*.py]
 indent_size = 4

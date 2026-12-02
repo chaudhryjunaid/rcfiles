@@ -129,18 +129,22 @@ script clones Antidote into `${ZDOTDIR:-$HOME}/.antidote` and Liquidprompt into
 
 ## Required
 - **zsh** — shell; plugins are managed by Antidote
-- **neovim** (latest stable, via mise; pin with `mise use -g neovim@<version>`)
+- **neovim** (0.12+, via mise; pin with `mise use -g neovim@<version>`)
   — the only editor configured here: `EDITOR`/`VISUAL` in shells and, through
   `~/.config/environment.d`, the desktop session; git's `core.editor`;
   `vim`/`vi` aliased to `nvim`; and system-wide (for root, `sudo -i`, ...)
   the distro's `neovim`: on Ubuntu as the `editor`/`vi`/`vim` alternative,
   on Fedora via `/etc/profile.d/zz-nvim-default-editor.sh`, which takes over
-  from `nano-default-editor` (Fedora has no neovim one); plugins are managed by lazy.nvim, which self-installs on
-  first launch (needs **git**) and installs the versions pinned in
-  `home/.config/nvim/lazy-lock.json`. LSP servers (TypeScript, Python,
+  from `nano-default-editor` (Fedora has no neovim one). Neovim's built-in
+  `vim.pack` installs plugins on first launch (needs **git**) at the revisions
+  in `home/.config/nvim/nvim-pack-lock.json`. LSP servers (TypeScript, Python,
   Lua, Bash, JSON, YAML, Go) are installed by mason when the first file is
-  opened (needs **node**/**npm** and **go**, which mise provides), with
-  completion from blink.cmp. Treesitter parsers are built by nvim-treesitter's `main`
+  opened (needs **node**/**npm** and **go**, which mise provides). Insert-mode
+  completion is built in, with `Ctrl-Space` to request LSP suggestions,
+  `Ctrl-N`/`Ctrl-P` to select, and `Ctrl-Y` to accept. Use `Ctrl-S` in insert
+  mode for LSP signature help. `Space l f` formats the buffer on demand with
+  Conform, using `gofmt` for Go, `shfmt` for shell scripts, or an available LSP
+  formatter. Treesitter parsers are built by nvim-treesitter's `main`
   branch, which needs **tree-sitter-cli** 0.26+ (mise) and a **C compiler** (the
   setup script installs one).
 - **git**
@@ -221,14 +225,14 @@ script clones Antidote into `${ZDOTDIR:-$HOME}/.antidote` and Liquidprompt into
 - `install.sh` — one-shot setup (deps → link → identity)
 - `update.sh` — update everything: `git pull` + `link.sh`, mise and its
   `latest` tools, antidote, liquidprompt, the tmux plugins, nvim plugins
-  (rewriting `lazy-lock.json`; it lists what changed, to commit) and
+  (rewriting `nvim-pack-lock.json` and listing changes for review) and
   treesitter parsers, fonts, tldr pages. `--no-pull`, `--no-fonts`
 - `doctor.sh` — read-only health check: links, login shell and plugins,
   git identity and hook, tools (and `mise ls --missing`), default editor,
   nvim (startup errors, plugins, treesitter highlight queries), fonts (the
   ensure-fonts set and each app's font). Exits 1 if anything is broken
 - `cleanup.sh` — free space from what's re-downloadable: unused mise
-  versions, removed nvim plugins, Go/npm/uv/pip caches, `~/.rcfiles-backup`
+  versions, the old lazy.nvim cache, Go/npm/uv/pip caches, `~/.rcfiles-backup`
   folders over 30 days old, Docker build cache and dangling images (never
   volumes or tagged images), old (disabled) snap revisions. Shows sizes and
   asks per item
@@ -294,12 +298,15 @@ script clones Antidote into `${ZDOTDIR:-$HOME}/.antidote` and Liquidprompt into
   `~/.gitconfig.local`; `link.sh` moves that file to `~/.gitconfig`.)
 - Commit and tag signing is optional; setup only asks for your git identity.
 - The prompt is liquidprompt, configured by `~/.config/liquidpromptrc`.
-- nvim plugins install automatically on first launch via lazy.nvim, at the
-  commits in `lazy-lock.json`. `:Lazy update` upgrades them and rewrites the
-  lockfile in this checkout (commit it); `:Lazy restore` goes back to the
-  pinned versions. Coming from the old vim-plug `init.vim`, rerun
-  `./link.sh` (it prunes the dangling `init.vim` link, which Neovim would
-  otherwise report as a conflicting config) and delete
-  `~/.local/share/nvim/plugged`, then run `:TSInstall! <lang>...` for the
-  parsers it had installed: their highlight queries are symlinks into
-  `plugged/` and break with it.
+- On an existing checkout, rerun `./link.sh` before starting Neovim to link
+  `nvim-pack-lock.json`. `:lua vim.pack.update()` upgrades plugins and rewrites
+  that lockfile in the checkout. After reverting an update in Git, restart
+  Neovim and run `:lua vim.pack.update(nil, { target = "lockfile" })` to return
+  installed plugins to those revisions. After removing a plugin from
+  `init.lua`, restart and run `:lua vim.pack.del({ "plugin-name" })` to remove
+  its checkout and lockfile entry. `./cleanup.sh`
+  offers to remove the old lazy.nvim cache after Neovim has moved the
+  Tree-sitter query links into the new package directory.
+- Coming from the old vim-plug `init.vim`, rerun `./link.sh` to prune the
+  dangling `init.vim` link, then delete `~/.local/share/nvim/plugged` and run
+  `:TSInstall! <lang>...` for its parsers to replace their highlight query links.

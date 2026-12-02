@@ -4,12 +4,12 @@
 #   1. this checkout (git pull) and the links (link.sh)
 #   2. mise itself and the mise tools set to "latest" (mise upgrade)
 #   3. zsh plugins (antidote), liquidprompt, the tmux plugins
-#   4. nvim plugins (lazy.nvim, which rewrites lazy-lock.json in this
+#   4. nvim plugins (vim.pack, which rewrites nvim-pack-lock.json in this
 #      checkout) and treesitter parsers
 #   5. the fonts (setup/ensure-fonts.sh) and the tldr pages
 # A step that fails is reported and the rest still run. System packages are
 # left to apt/dnf (and unattended-upgrades). Ends by listing what changed in
-# this checkout (e.g. lazy-lock.json) for you to review and commit.
+# this checkout (e.g. nvim-pack-lock.json) for you to review and commit.
 #
 # Usage: ./update.sh [--no-pull] [--no-fonts]
 
@@ -97,9 +97,8 @@ update_nvim() {
         info "nvim not found"
         return 0
     }
-    # Lazy sync: install missing, update to the newest commits, clean removed
-    # ones, and write the new commits to lazy-lock.json.
-    nvim --headless "+Lazy! sync" +qa || return
+    nvim --headless -i NONE '+lua vim.pack.update(nil, { force = true })' \
+        '+if !empty(v:errmsg) | cquit | endif' +qa || return
     nvim --headless "+lua require('nvim-treesitter').update():wait(600000)" +qa
 }
 

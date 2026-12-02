@@ -4,7 +4,7 @@
 # re-downloaded or rebuilt when needed. For each item it shows the size and
 # asks before deleting (--yes deletes without asking; --dry-run only lists):
 #   - mise tool versions no config uses any more (mise prune)
-#   - nvim plugins no longer in the config (lazy.nvim clean)
+#   - the old Neovim plugin cache after migrating to vim.pack
 #   - Go build and module caches, the npm, uv and pip caches
 #   - ~/.rcfiles-backup folders older than 30 days (left by link.sh)
 #   - Docker's build cache and dangling (untagged) images. Volumes, and
@@ -94,17 +94,15 @@ if has mise; then
 fi
 
 log "nvim"
-lazy_dir=${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy
-lock="$REPO/home/.config/nvim/lazy-lock.json"
-if [ -d "$lazy_dir" ] && [ -f "$lock" ] && has nvim; then
-    stale=()
-    for dir in "$lazy_dir"/*/; do
-        name=$(basename "$dir")
-        grep -q "\"$name\":" "$lock" || stale+=("$dir")
-    done
-    if [ "${#stale[@]}" -gt 0 ]; then
-        offer "plugins not in the config: $(printf '%s ' "${stale[@]##*/lazy/}")" \
-            "$(size "${stale[@]}")" nvim --headless "+Lazy! clean" +qa
+nvim_data=${XDG_DATA_HOME:-$HOME/.local/share}/nvim
+legacy_plugins=$nvim_data/lazy
+query_dir=$nvim_data/site/queries
+if [ -d "$legacy_plugins" ]; then
+    if [ -d "$query_dir" ] &&
+        [ -n "$(find "$query_dir" -maxdepth 1 -type l -lname "$legacy_plugins/nvim-treesitter/runtime/queries/*" -print -quit)" ]; then
+        info "Start Neovim to migrate the Tree-sitter query links before removing the old plugin cache."
+    else
+        offer "old lazy.nvim plugin cache ($legacy_plugins)" "$(size "$legacy_plugins")" rm -rf -- "$legacy_plugins"
     fi
 fi
 

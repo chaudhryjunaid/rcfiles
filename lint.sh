@@ -192,32 +192,29 @@ if has nvim; then
     nvim_init=home/.config/nvim/init.lua
     # Parse init.lua and the lockfile, without running anything.
     out=$(
-        nvim --clean --headless -i NONE -l /dev/stdin "$nvim_init" home/.config/nvim/lazy-lock.json 2>&1 <<'EOF'
+        nvim --clean --headless -i NONE -l /dev/stdin "$nvim_init" home/.config/nvim/nvim-pack-lock.json 2>&1 <<'EOF'
 local _, err = loadfile(arg[1])
 if err then io.stderr:write(err, "\n") os.exit(1) end
 local ok, lock = pcall(vim.json.decode, table.concat(vim.fn.readfile(arg[2]), "\n"))
 if not ok then io.stderr:write(arg[2], ": ", lock, "\n") os.exit(1) end
+assert(type(lock.plugins) == "table", "missing plugins in " .. arg[2])
 EOF
     ) || {
         echo "$out" >&2
         fail "nvim config doesn't parse"
     }
-    # Startup, only once lazy.nvim is installed: before that, loading init.lua
-    # would download it and every plugin.
-    if [ -d "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy/lazy.nvim" ]; then
-        # Validate startup without installing plugins or Treesitter parsers.
-        if ! out=$(timeout 30 nvim --headless -i NONE \
-            --cmd 'let g:rcfiles_check = v:true' -u "$PWD/$nvim_init" \
-            +'lua vim.defer_fn(function() if vim.v.errmsg ~= "" then io.stdout:write(vim.v.errmsg, "\n") end vim.cmd("qa!") end, 200)' \
-            </dev/null 2>&1); then
-            echo "$out" >&2
-            fail "$nvim_init: startup failed or timed out"
-        elif [ -n "$out" ]; then
-            echo "$out" >&2
-            fail "$nvim_init: errors on startup"
-        fi
-    else
-        skip "nvim startup (lazy.nvim not installed)"
+    # Validate startup without installing plugins, parsers or language servers.
+    if ! out=$(timeout 30 nvim --headless -i NONE \
+        --cmd 'let g:rcfiles_check = v:true' -u "$PWD/$nvim_init" \
+        +'lua vim.defer_fn(function() local missing = vim.g.rcfiles_missing_plugins; if vim.v.errmsg ~= "" then io.stdout:write(vim.v.errmsg, "\n") elseif missing then io.stdout:write("missing plugins: ", missing, "\n") end vim.cmd("qa!") end, 200)' \
+        </dev/null 2>&1); then
+        echo "$out" >&2
+        fail "$nvim_init: startup failed or timed out"
+    elif [[ $out == 'missing plugins: '* && $out != *$'\n'* ]]; then
+        skip "nvim plugin startup ($out)"
+    elif [ -n "$out" ]; then
+        echo "$out" >&2
+        fail "$nvim_init: errors on startup"
     fi
 else
     skip "nvim not installed"

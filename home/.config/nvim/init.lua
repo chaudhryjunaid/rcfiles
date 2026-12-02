@@ -8,8 +8,7 @@ vim.loader.enable()
 local map = vim.keymap.set
 
 -- ------------------------------------------------------------
--- Leader key: set before any <leader> mapping (and before lazy.nvim, whose
--- `keys` specs read it when defined).
+-- Leader key: set before any <leader> mapping.
 -- ------------------------------------------------------------
 vim.g.mapleader = " "
 vim.g.maplocalleader = " "
@@ -80,7 +79,10 @@ vim.o.splitbelow = true
 vim.o.splitright = true
 vim.o.virtualedit = "block"
 
--- Wildmenu / command-line completion
+-- Native insert and command-line completion.
+vim.o.autocomplete = true
+vim.o.completeopt = "menuone,noselect,popup"
+vim.opt.complete:append("o") -- include LSP omnifunc suggestions when available
 vim.o.wildmode = "longest:full,full"
 vim.opt.wildignore:append({
   "*.o", "*.obj", "*.pyc", "*.class",
@@ -241,6 +243,12 @@ vim.diagnostic.config({
 autocmd("LspAttach", {
   group = augroup("user_lsp"),
   callback = function(args)
+    local client = vim.lsp.get_client_by_id(args.data.client_id)
+    if client and client:supports_method("textDocument/completion", args.buf) then
+      vim.lsp.completion.enable(true, client.id, args.buf, { autotrigger = true })
+      map("i", "<C-Space>", vim.lsp.completion.get,
+        { buffer = args.buf, desc = "Trigger LSP completion" })
+    end
     local bmap = function(lhs, rhs, desc)
       map("n", lhs, rhs, { buffer = args.buf, desc = desc })
     end
@@ -248,7 +256,6 @@ autocmd("LspAttach", {
     bmap("gD", vim.lsp.buf.declaration, "Go to declaration")
     bmap("<leader>rn", vim.lsp.buf.rename, "Rename symbol")
     bmap("<leader>ca", vim.lsp.buf.code_action, "Code action")
-    bmap("<leader>lf", function() vim.lsp.buf.format({ async = true }) end, "Format buffer")
     bmap("<leader>ld", vim.diagnostic.open_float, "Line diagnostics")
   end,
 })
@@ -263,6 +270,10 @@ map("n", "<Esc>", ":nohlsearch<CR><Esc>", { silent = true })
 map("n", "<leader>w", ":w<CR>", { desc = "Save" })
 map("n", "<leader>q", ":q<CR>", { desc = "Quit window" })
 map("n", "<leader>Q", ":qa<CR>", { desc = "Quit all" })
+
+map("n", "<leader>lf", function()
+  require("conform").format({ async = true })
+end, { desc = "Format buffer" })
 
 -- Window navigation: Ctrl-h/j/k/l is mapped by vim-tmux-navigator, which also
 -- crosses into tmux panes.
@@ -316,14 +327,6 @@ vim.g.netrw_list_hide = [[^\.git/$,^node_modules/$,^dist/$,^build/$,^\.next/$]]
 map("n", "<leader>e", ":Lexplore<CR>", { silent = true, desc = "Toggle file tree" })
 map("n", "<leader>E", ":Lexplore %:p:h<CR>", { silent = true, desc = "File tree at this file" })
 
--- Git (fugitive; gitsigns' hunk maps are in its spec)
-map("n", "<leader>gs", ":Git<CR>", { desc = "Git status (fugitive)" })
-map("n", "<leader>gd", ":Gdiffsplit<CR>", { desc = "Diff this file" })
-map("n", "<leader>gb", ":Git blame<CR>", { desc = "Blame" })
-map("n", "<leader>gc", ":Git commit<CR>", { desc = "Commit" })
-map("n", "<leader>gp", ":Git push<CR>", { desc = "Push" })
-map("n", "<leader>gl", ":Git log<CR>", { desc = "Log" })
-
 -- Terminal: double Esc leaves terminal mode; a single Esc still reaches TUIs
 -- running in the terminal (fzf, htop, nested vim, other TUIs). Then Ctrl-h/j/k/l
 -- moves to another split. Ctrl-h/j/k/l aren't mapped in terminal mode: the
@@ -369,31 +372,77 @@ map({ "n", "t" }, "<F12>", toggle_float_term, { desc = "Toggle floating terminal
 map("n", "<leader>tt", toggle_float_term, { desc = "Toggle floating terminal" })
 
 -- Quality of life
-map("n", "<leader>sv", ":source $MYVIMRC<CR>", { desc = "Reload config" }) -- options/maps only; plugins: :Lazy
+map("n", "<leader>sv", ":source $MYVIMRC<CR>", { desc = "Reload config" }) -- restart for plugin changes
 map("n", "<leader>ev", ":edit $MYVIMRC<CR>", { desc = "Edit config" })
 map("n", "<leader>tn", ":set relativenumber!<CR>", { desc = "Toggle relative numbers" }) -- (<leader>rn is LSP rename)
 map("n", "<leader>sp", ":setlocal spell!<CR>", { desc = "Toggle spell check" })
 map("n", "<leader>tw", [[:%s/\s\+$//e<CR>]], { desc = "Trim trailing whitespace" })
 
 -- ------------------------------------------------------------
--- lazy.nvim bootstrap
+-- Plugins (Neovim 0.12+)
 -- ------------------------------------------------------------
-local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not vim.uv.fs_stat(lazypath) then
-  local out = vim.fn.system({ "git", "clone", "--filter=blob:none", "--branch=stable",
-    "https://github.com/folke/lazy.nvim.git", lazypath })
-  if vim.v.shell_error ~= 0 then
-    vim.api.nvim_echo({ { "Failed to clone lazy.nvim:\n" .. out, "ErrorMsg" } }, true, {})
-  end
+if vim.g.rcfiles_plugins_configured then
+  user_highlights()
+  return
 end
-vim.opt.rtp:prepend(lazypath)
 
--- ------------------------------------------------------------
--- Plugins
--- ------------------------------------------------------------
-local servers = { "ts_ls", "pyright", "lua_ls", "bashls", "jsonls", "yamlls" }
-if vim.fn.executable("go") == 1 then
-  table.insert(servers, "gopls")
+local data = vim.fn.stdpath("data")
+local pack_dir = data .. "/site/pack/core/opt/"
+local plugins = {
+  "https://github.com/navarasu/onedark.nvim.git",
+  "https://github.com/nvim-lualine/lualine.nvim.git",
+  -- Vim glue for fzf; mise supplies the binary.
+  "https://github.com/junegunn/fzf.git",
+  "https://github.com/junegunn/fzf.vim.git",
+  "https://github.com/tpope/vim-surround.git",
+  { src = "https://github.com/nvim-treesitter/nvim-treesitter.git", version = "main" },
+  "https://github.com/neovim/nvim-lspconfig.git",
+  "https://github.com/mason-org/mason.nvim.git",
+  "https://github.com/mason-org/mason-lspconfig.nvim.git",
+  "https://github.com/stevearc/conform.nvim.git",
+  "https://github.com/christoomey/vim-tmux-navigator.git",
+  "https://github.com/folke/which-key.nvim.git",
+}
+
+if vim.g.rcfiles_check then
+  -- Validate installed packages without letting vim.pack install or repair them.
+  local missing = {}
+  for _, spec in ipairs(plugins) do
+    local src = type(spec) == "string" and spec or spec.src
+    local name = src:match("([^/]+)%.git$")
+    if vim.fn.isdirectory(pack_dir .. name) == 1 then
+      vim.cmd.packadd({ name, bang = true })
+    else
+      missing[#missing + 1] = name
+    end
+  end
+  if #missing > 0 then
+    vim.g.rcfiles_missing_plugins = table.concat(missing, " ")
+    return
+  end
+else
+  vim.pack.add(plugins, { confirm = false })
+
+  -- Repoint nvim-treesitter's existing query links before the old cache is removed.
+  local query_dir = data .. "/site/queries"
+  local old_queries = data .. "/lazy/nvim-treesitter/runtime/queries/"
+  local new_queries = pack_dir .. "nvim-treesitter/runtime/queries/"
+  if vim.fn.isdirectory(query_dir) == 1 then
+    for lang, kind in vim.fs.dir(query_dir) do
+      local link = query_dir .. "/" .. lang
+      local target = new_queries .. lang
+      if kind == "link" and vim.uv.fs_readlink(link) == old_queries .. lang
+        and vim.fn.isdirectory(target) == 1 then
+        local tmp = link .. ".rcfiles-" .. vim.uv.os_getpid()
+        local ok, err = vim.uv.fs_symlink(target, tmp)
+        if ok then
+          ok, err = vim.uv.fs_rename(tmp, link)
+          if not ok then vim.uv.fs_unlink(tmp) end
+        end
+        if not ok then vim.notify("Could not migrate query link " .. link .. ": " .. err, vim.log.levels.WARN) end
+      end
+    end
+  end
 end
 
 -- airline-style buffer names: just the file name, or a shortened path when
@@ -424,235 +473,118 @@ autocmd({ "BufWinEnter", "BufWritePost", "InsertLeave" }, {
 
 local prose = { markdown = true, text = true, gitcommit = true, help = true, mail = true, rst = true, tex = true }
 
-local plugins = {
-  -- Theme (the only one used)
-  {
-    -- Lua port of One Dark, with treesitter and LSP highlight groups.
-    "navarasu/onedark.nvim",
-    lazy = false,
-    priority = 1000,
-    config = function()
-      local onedark = require("onedark")
-      onedark.setup({ style = "dark" })
-      onedark.load()
-    end,
+local onedark = require("onedark")
+onedark.setup({ style = "dark" })
+onedark.load()
+
+require("lualine").setup({
+  options = {
+    theme = "onedark",
+    icons_enabled = false, -- no nvim-web-devicons
+    section_separators = { left = "\u{e0b0}", right = "\u{e0b2}" },
+    component_separators = { left = "\u{e0b1}", right = "\u{e0b3}" },
   },
-
-  -- Statusline and buffer line
-  {
-    "nvim-lualine/lualine.nvim",
-    opts = {
-      options = {
-        theme = "onedark",
-        icons_enabled = false, -- no nvim-web-devicons
-        section_separators = { left = "\u{e0b0}", right = "\u{e0b2}" },
-        component_separators = { left = "\u{e0b1}", right = "\u{e0b3}" },
-      },
-      sections = {
-        lualine_a = { "mode" },
-        lualine_b = {
-          { "branch", icons_enabled = true, icon = "\u{e0a0}" },
-          {
-            "diff",
-            source = function()
-              local g = vim.b.gitsigns_status_dict
-              if g then return { added = g.added, modified = g.changed, removed = g.removed } end
-            end,
-          },
-        },
-        lualine_c = {
-          {
-            "filename",
-            symbols = { modified = "[+]", readonly = "\u{f023}", newfile = "∄" },
-          },
-        },
-        lualine_x = {
-          {
-            function() return vim.fn.wordcount().words .. " words" end,
-            cond = function() return prose[vim.bo.filetype] ~= nil end,
-          },
-          "filetype",
-          "encoding",
-          "fileformat",
-        },
-        lualine_y = { "progress" },
-        lualine_z = {
-          { "location", fmt = function(s) return "\u{e0a1} " .. vim.trim(s) end },
-          "diagnostics",
-          {
-            function() return "Ξ trailing[" .. vim.b.trailing_ws .. "]" end,
-            cond = function() return (vim.b.trailing_ws or 0) > 0 end,
-          },
-        },
-      },
-      tabline = {
-        lualine_a = {
-          {
-            "buffers",
-            mode = 2, -- name + index, like airline's buffer_idx_mode
-            fmt = unique_tail,
-            max_length = function() return vim.o.columns end,
-          },
-        },
-        lualine_z = {
-          { "tabs", cond = function() return vim.fn.tabpagenr("$") > 1 end },
-        },
-      },
-      extensions = { "fugitive", "fzf", "lazy", "mason", "quickfix" },
+  sections = {
+    lualine_a = { "mode" },
+    lualine_b = {
+      { "branch", icons_enabled = true, icon = "\u{e0a0}" },
+      "diff",
     },
-  },
-
-  -- Fuzzy finding: just the vim glue (fzf#run); the fzf binary comes from mise.
-  "junegunn/fzf",
-  "junegunn/fzf.vim",
-
-  -- Git
-  "tpope/vim-fugitive",
-  {
-    -- Review every changed file (e.g. after Claude Code edits) before
-    -- committing: <leader>gv all changes, <leader>gh this file's history;
-    -- q closes either view.
-    "sindrets/diffview.nvim",
-    cmd = { "DiffviewOpen", "DiffviewClose", "DiffviewFileHistory", "DiffviewToggleFiles" },
-    keys = {
-      { "<leader>gv", "<cmd>DiffviewOpen<CR>", desc = "Review changes (diffview)" },
-      { "<leader>gh", "<cmd>DiffviewFileHistory %<CR>", desc = "File history (diffview)" },
+    lualine_c = {
+      {
+        "filename",
+        symbols = { modified = "[+]", readonly = "\u{f023}", newfile = "∄" },
+      },
     },
-    opts = {
-      use_icons = false, -- no nvim-web-devicons
-      keymaps = {
-        view = { { "n", "q", "<cmd>DiffviewClose<CR>", { desc = "Close diffview" } } },
-        file_panel = { { "n", "q", "<cmd>DiffviewClose<CR>", { desc = "Close diffview" } } },
-        file_history_panel = { { "n", "q", "<cmd>DiffviewClose<CR>", { desc = "Close diffview" } } },
+    lualine_x = {
+      {
+        function() return vim.fn.wordcount().words .. " words" end,
+        cond = function() return prose[vim.bo.filetype] ~= nil end,
+      },
+      "filetype",
+      "encoding",
+      "fileformat",
+    },
+    lualine_y = { "progress" },
+    lualine_z = {
+      { "location", fmt = function(s) return "\u{e0a1} " .. vim.trim(s) end },
+      "diagnostics",
+      {
+        function() return "Ξ trailing[" .. vim.b.trailing_ws .. "]" end,
+        cond = function() return (vim.b.trailing_ws or 0) > 0 end,
       },
     },
   },
-  {
-    -- ]c/[c next/previous hunk (plain ]c/[c in diff mode),
-    -- <leader>hs stage, <leader>hu reset, <leader>hp preview.
-    "lewis6991/gitsigns.nvim",
-    opts = {
-      on_attach = function(buf)
-        local gs = require("gitsigns")
-        local bmap = function(lhs, rhs, desc)
-          map("n", lhs, rhs, { buffer = buf, desc = desc })
-        end
-        bmap("]c", function()
-          if vim.wo.diff then vim.cmd.normal({ "]c", bang = true }) else gs.nav_hunk("next") end
-        end, "Next hunk")
-        bmap("[c", function()
-          if vim.wo.diff then vim.cmd.normal({ "[c", bang = true }) else gs.nav_hunk("prev") end
-        end, "Previous hunk")
-        bmap("<leader>hs", gs.stage_hunk, "Stage hunk")
-        bmap("<leader>hu", gs.reset_hunk, "Reset hunk")
-        bmap("<leader>hp", gs.preview_hunk, "Preview hunk")
-      end,
-    },
-  },
-
-  -- Editing improvements (commenting, gc/gcc, is built in since Neovim 0.10;
-  -- blink.cmp adds brackets when accepting a function completion)
-  "tpope/vim-surround",
-
-  -- Better syntax / structure
-  -- main branch: needs Neovim 0.12+ (installed via mise), tree-sitter-cli and
-  -- a C compiler to build parsers. It doesn't support lazy loading.
-  {
-    "nvim-treesitter/nvim-treesitter",
-    branch = "main",
-    lazy = false,
-    build = ":TSUpdate",
-    config = function()
-      -- Installs missing parsers in the background; a no-op once installed.
-      if not vim.g.rcfiles_check and vim.fn.executable("tree-sitter") == 1 then
-        require("nvim-treesitter").install({
-          "bash", "c", "cpp", "css", "diff", "dockerfile", "git_rebase",
-          "gitcommit", "go", "html", "java", "javascript", "json", "lua",
-          "markdown", "markdown_inline", "python", "regex", "rust", "sql",
-          "toml", "tsx", "typescript", "vim", "vimdoc", "xml", "yaml",
-        })
-      end
-
-      -- Highlighting and indentation are opt-in per buffer on the main branch.
-      autocmd("FileType", {
-        group = augroup("user_treesitter"),
-        callback = function(args)
-          if pcall(vim.treesitter.start, args.buf) then
-            vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-          end
-        end,
-      })
-    end,
-  },
-
-  -- LSP: server installer, server configs, completion. mason-lspconfig
-  -- installs `servers` and enables the installed ones; it loads (with mason,
-  -- the configs and blink, whose capabilities the servers need up front) when
-  -- the first file is opened.
-  {
-    "mason-org/mason.nvim",
-    cmd = { "Mason", "MasonInstall", "MasonUninstall", "MasonUninstallAll", "MasonUpdate", "MasonLog" },
-    opts = {},
-  },
-  {
-    "mason-org/mason-lspconfig.nvim",
-    event = { "BufReadPre", "BufNewFile" },
-    dependencies = { "mason-org/mason.nvim", "neovim/nvim-lspconfig", "saghen/blink.cmp" },
-    opts = { ensure_installed = servers },
-  },
-  {
-    "saghen/blink.cmp",
-    version = "1.*",
-    event = { "InsertEnter", "CmdlineEnter" },
-    opts = {
-      keymap = { preset = "default" }, -- <C-y> accept, <C-n>/<C-p> select, <C-space> open
-      completion = { documentation = { auto_show = true } },
-      signature = { enabled = true },
-      fuzzy = { implementation = "prefer_rust_with_warning" },
-    },
-    config = function(_, opts)
-      local blink = require("blink.cmp")
-      blink.setup(opts)
-      vim.lsp.config("*", { capabilities = blink.get_lsp_capabilities() })
-    end,
-  },
-
-  -- Ctrl-h/j/k/l across nvim splits and tmux panes (see ~/.config/tmux/tmux.conf)
-  "christoomey/vim-tmux-navigator",
-
-  -- Press <leader> (or g, ], z, ...) and wait: a popup lists the next keys.
-  {
-    "folke/which-key.nvim",
-    event = "VeryLazy",
-    opts = {
-      icons = { mappings = false }, -- no icon plugin
-      spec = {
-        { "<leader>b", group = "buffer" },
-        { "<leader>c", group = "code" },
-        { "<leader>f", group = "find" },
-        { "<leader>g", group = "git" },
-        { "<leader>h", group = "hunk" },
-        { "<leader>l", group = "lsp" },
-        { "<leader>r", group = "rename" },
-        { "<leader>s", group = "source/spell" },
-        { "<leader>t", group = "terminal/toggle" },
+  tabline = {
+    lualine_a = {
+      {
+        "buffers",
+        mode = 2, -- name + index, like airline's buffer_idx_mode
+        fmt = unique_tail,
+        max_length = function() return vim.o.columns end,
       },
     },
+    lualine_z = {
+      { "tabs", cond = function() return vim.fn.tabpagenr("$") > 1 end },
+    },
   },
-}
+  extensions = { "fzf", "mason", "quickfix" },
+})
 
--- :source $MYVIMRC re-applies the options and mappings above; lazy.nvim
--- refuses a second setup.
-if not vim.g.lazy_did_setup then
-  require("lazy").setup(plugins, {
-    -- Pinned versions, committed next to this file (resolved through
-    -- link.sh's symlink, so updates land in the repo).
-    lockfile = vim.fs.dirname(vim.fn.resolve(debug.getinfo(1, "S").source:sub(2))) .. "/lazy-lock.json",
-    -- Validation loads installed plugins without downloading missing ones.
-    install = { missing = not vim.g.rcfiles_check, colorscheme = { "onedark" } },
-    change_detection = { notify = false },
+-- Install missing parsers in the background. Updates are handled by update.sh.
+if not vim.g.rcfiles_check and vim.fn.executable("tree-sitter") == 1 then
+  require("nvim-treesitter").install({
+    "bash", "c", "cpp", "css", "diff", "dockerfile", "git_rebase",
+    "gitcommit", "go", "html", "java", "javascript", "json", "lua",
+    "markdown", "markdown_inline", "python", "regex", "rust", "sql",
+    "toml", "tsx", "typescript", "vim", "vimdoc", "xml", "yaml",
   })
 end
 
--- The colorscheme may be missing (or fail) on first launch.
+-- Highlighting and indentation are opt-in per buffer.
+autocmd("FileType", {
+  group = augroup("user_treesitter"),
+  callback = function(args)
+    if pcall(vim.treesitter.start, args.buf) then
+      vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    end
+  end,
+})
+
+-- Keep Mason commands available on startup. Install and enable language
+-- servers when the first file is opened.
+require("mason").setup()
+if not vim.g.rcfiles_check then
+  autocmd({ "BufReadPre", "BufNewFile" }, {
+    group = augroup("user_mason_lspconfig"),
+    once = true,
+    callback = function()
+      local servers = { "ts_ls", "pyright", "lua_ls", "bashls", "jsonls", "yamlls" }
+      if vim.fn.executable("go") == 1 then
+        table.insert(servers, "gopls")
+      end
+      require("mason-lspconfig").setup({ ensure_installed = servers })
+    end,
+  })
+end
+
+require("conform").setup({
+  formatters_by_ft = { go = { "gofmt" }, sh = { "shfmt" } },
+  default_format_opts = { lsp_format = "fallback" },
+})
+
+require("which-key").setup({
+  icons = { mappings = false },
+  spec = {
+    { "<leader>b", group = "buffer" },
+    { "<leader>c", group = "code" },
+    { "<leader>f", group = "find" },
+    { "<leader>l", group = "lsp" },
+    { "<leader>r", group = "rename" },
+    { "<leader>s", group = "source/spell" },
+    { "<leader>t", group = "terminal/toggle" },
+  },
+})
+
+vim.g.rcfiles_plugins_configured = true
 user_highlights()

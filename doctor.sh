@@ -143,26 +143,14 @@ section "Neovim"
 data=${XDG_DATA_HOME:-$HOME/.local/share}/nvim
 if ! has nvim; then
     bad "nvim not found"
-elif [ ! -d "$data/lazy/lazy.nvim" ]; then
-    bad "plugins not installed yet; start nvim once (lazy.nvim installs them)"
 else
-    # Startup errors, plugins missing from the lockfile's list, and parsers
+    # Startup errors, missing configured plugins, and parsers
     # whose highlight queries don't load (e.g. links into a deleted plugin
     # directory). Each result is one line: "<key>\t<value>".
-    report=$(timeout 60 nvim --headless -i NONE +'lua vim.defer_fn(function()
+    report=$(timeout 60 nvim --headless -i NONE --cmd 'let g:rcfiles_check = v:true' +'lua vim.defer_fn(function()
         local out = {}
         table.insert(out, "errmsg\t" .. vim.v.errmsg)
-        local lock = vim.fn.stdpath("config") .. "/lazy-lock.json"
-        local ok, plugins = pcall(vim.json.decode, table.concat(vim.fn.readfile(lock), "\n"))
-        local missing = {}
-        if ok then
-            for name in pairs(plugins) do
-                if vim.fn.isdirectory(vim.fn.stdpath("data") .. "/lazy/" .. name) == 0 then
-                    table.insert(missing, name)
-                end
-            end
-        end
-        table.insert(out, "missing\t" .. table.concat(missing, " "))
+        table.insert(out, "missing\t" .. (vim.g.rcfiles_missing_plugins or ""))
         local langs, bad = {}, {}
         for _, f in ipairs(vim.api.nvim_get_runtime_file("parser/*.so", true)) do
             local lang = vim.fn.fnamemodify(f, ":t:r")
@@ -185,9 +173,9 @@ else
         if [ -z "$errmsg" ]; then ok "starts without errors"; else bad "startup error: $errmsg"; fi
         plugin_missing=$(field missing)
         if [ -z "$plugin_missing" ]; then
-            ok "every plugin in lazy-lock.json is installed"
+            ok "all configured plugins are installed"
         else
-            bad "plugins not installed: $plugin_missing (run nvim, then :Lazy restore)"
+            bad "plugins not installed: $plugin_missing (run nvim to install them)"
         fi
         nohl=$(field nohighlight)
         if [ -z "$nohl" ]; then
