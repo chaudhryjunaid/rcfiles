@@ -3,11 +3,13 @@
 # `ghostty +validate-config` checks this file. Reload with ctrl+shift+comma.
 
 # ── FONT ─────────────────────────────────────────────────────────────────────
-# Set font-family/font-size with the repo's set-font.sh. Ghostty bundles
-# JetBrains Mono and the Nerd Font symbols, so icons render whatever the
-# family, and a missing font falls back to JetBrains Mono.
-font-family = Dossier
-font-size = 22
+# The default font. A machine's own pick doesn't go here: the repo's
+# set-font.sh writes it to auto/font.ghostty (untracked, included at the end
+# of this file, so it wins). Ghostty bundles JetBrains Mono and the Nerd Font
+# symbols, so icons render whatever the family, and a missing font falls back
+# to JetBrains Mono.
+font-family = JetBrainsMono Nerd Font
+font-size = 16
 
 # ── THEME ────────────────────────────────────────────────────────────────────
 # Default theme, used until one is picked. To switch: install with the
@@ -87,6 +89,9 @@ keybind = ctrl+shift+c=copy_to_clipboard
 keybind = ctrl+shift+v=paste_from_clipboard
 keybind = ctrl+shift+s=paste_from_selection
 keybind = ctrl+shift+comma=reload_config
+
+# This machine's font, written by the repo's set-font.sh.
+config-file = ?auto/font.ghostty
 
 # Added by Gogh: the theme picked in `ghostty +list-themes`. Keep it last.
 config-file = ?auto/theme.ghostty

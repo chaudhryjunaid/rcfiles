@@ -19,8 +19,8 @@ curl -fsSL https://raw.githubusercontent.com/chaudhryjunaid/rcfiles/master/run.s
 
 The bootstrap clones or updates the checkout at `~/setup/rcfiles`. Set
 `RCFILES_DIR` in the environment of `bash` to choose another location.
-It runs the installer and downloads the programming fonts. On a fresh clone,
-it also selects JetBrainsMono Nerd Font for the terminal and editor configs.
+It runs the installer and downloads the programming fonts, including
+JetBrainsMono Nerd Font, the default in the Kitty and Ghostty configs.
 
 Run these commands from an existing checkout.
 
@@ -60,6 +60,8 @@ add `--cli-only` to preview CLI tools only. The extension guide explains
 If you installed from a clone, run `./setup/ensure-fonts.sh` to install the
 programming fonts. Run `./set-font.sh` to choose a font for Kitty, Ghostty,
 or Sublime Text, and use `./set-font.sh --show` to inspect current settings.
+A Kitty or Ghostty font applies to this machine only and is saved outside
+the checkout. A Sublime Text font changes the tracked settings file.
 
 ## Edit the configuration
 

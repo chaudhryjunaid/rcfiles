@@ -151,6 +151,11 @@ installs. If you intentionally use npm's global install, inspect
   identity and machine-specific overrides in `~/.gitconfig`, which Git
   reads after the shared config. Run `./setup/git-identity.sh` to set a
   name and email. Signing is optional.
+- Set a machine's terminal font with `./set-font.sh`. It writes
+  `~/.config/kitty/font.local.conf` or `~/.config/ghostty/auto/font.ghostty`,
+  which the shared configs include after their default font. Delete the
+  file to return to the default. To change the default for every machine,
+  edit the font lines in the configs under `home/`.
 - After changing the Neovim plugin list, restart Neovim. Run
   `:lua vim.pack.update()` to update installed plugins and review the
   lockfile diff. To restore installed revisions from the current

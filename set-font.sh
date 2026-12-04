@@ -1,6 +1,7 @@
 #!/bin/bash
-# shellcheck disable=SC2329 # the edit_*/current_* functions are called as "edit_$app"
-# set-font.sh — set the font family and size in the app configs under home/.
+# shellcheck disable=SC2329 # the write_*/edit_*/current_* functions are called as "write_$app"
+# set-font.sh — set the font family and size for kitty, Ghostty and Sublime
+# Text on this machine.
 #
 # Interactive (no arguments):
 #   1. pick the app from a numbered menu (kitty, Ghostty, Sublime Text,
@@ -9,14 +10,20 @@
 #      (type to filter, Enter or Tab to choose; the preview lists its styles)
 #   3. type the size (Enter keeps the current one)
 #
-# Scripted (run.sh uses this):  ./set-font.sh APP|all FONT SIZE
-#   FONT must be the exact family name, as fc-list prints it.
-# Current settings:              ./set-font.sh --show
-#   prints "<app><TAB><family><TAB><size>" per app (doctor.sh reads it).
+# Usage: ./set-font.sh                    the menus above
+#        ./set-font.sh APP|all FONT SIZE  no menus; FONT must be the exact
+#                                         family name, as fc-list prints it
+#        ./set-font.sh --show             the current settings, one line per
+#                                         app: "<app><TAB><family><TAB><size>"
+#                                         (doctor.sh reads it)
 #
-# The configs are symlinked into $HOME, so this changes the live config too,
-# and signals running kitty and Ghostty instances to reload it (Sublime Text
-# reloads on its own).
+# kitty's and Ghostty's fonts are per machine: the pick is written to an
+# untracked file that their configs include (~/.config/kitty/font.local.conf,
+# ~/.config/ghostty/auto/font.ghostty) and that overrides the default set
+# under home/. Delete the file to go back to that default. Running instances
+# are signalled to reload. Sublime Text has no include, so its font is
+# changed in the tracked Preferences.sublime-settings under home/ (it reloads
+# on its own).
 
 set -euo pipefail
 
@@ -24,7 +31,7 @@ REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 APPS=(kitty ghostty sublime)
 
 print_help() {
-    sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,26p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 die() {
@@ -32,11 +39,24 @@ die() {
     exit 1
 }
 
+# config_for <app>: the tracked config. It holds Sublime Text's font, and the
+# default kitty and Ghostty use until this machine has a pick of its own.
 config_for() {
     case "$1" in
         kitty) echo "home/.config/kitty/kitty.conf" ;;
         ghostty) echo "home/.config/ghostty/config.ghostty" ;;
         sublime) echo "home/.config/sublime-text/Packages/User/Preferences.sublime-settings" ;;
+    esac
+}
+
+# machine_file_for <app>: the untracked file this machine's pick is written
+# to. The tracked config includes it by a relative path, which the apps
+# resolve from ~/.config (where the config is linked), not from this
+# checkout. Prints nothing for Sublime Text.
+machine_file_for() {
+    case "$1" in
+        kitty) echo "$HOME/.config/kitty/font.local.conf" ;;
+        ghostty) echo "$HOME/.config/ghostty/auto/font.ghostty" ;;
     esac
 }
 
@@ -48,21 +68,32 @@ label_for() {
     esac
 }
 
-# current_<app> <file>: print "<family>\t<size>" as the config has them.
+# current_<app> <file>...: print "<family>\t<size>" as the files have them,
+# a later file's settings replacing an earlier one's.
 current_kitty() {
     awk '/^font_family[ \t]/ { sub(/^font_family[ \t]+/, ""); f = $0 }
          /^font_size[ \t]/   { sub(/^font_size[ \t]+/, "");   s = $0 }
-         END { print f "\t" s }' "$1"
+         END { print f "\t" s }' "$@"
 }
+# font-family = "" empties the list (the machine file starts with it).
 current_ghostty() {
-    awk '/^font-family[ \t]*=/ { sub(/^[^=]*=[ \t]*/, ""); f = $0 }
+    awk '/^font-family[ \t]*=/ { sub(/^[^=]*=[ \t]*/, ""); f = ($0 == "\"\"") ? "" : $0 }
          /^font-size[ \t]*=/   { sub(/^[^=]*=[ \t]*/, ""); s = $0 }
-         END { print f "\t" s }' "$1"
+         END { print f "\t" s }' "$@"
 }
 current_sublime() {
     awk '/^[ \t]*"font_face"[ \t]*:/ { sub(/^[^:]*:[ \t]*"/, ""); sub(/".*$/, ""); f = $0 }
          /^[ \t]*"font_size"[ \t]*:/ { sub(/^[^:]*:[ \t]*/, ""); sub(/[ \t]*,?[ \t]*$/, ""); s = $0 }
-         END { print f "\t" s }' "$1"
+         END { print f "\t" s }' "$@"
+}
+
+# current <app>: print "<family>\t<size>" in effect: the tracked config's,
+# replaced by this machine's pick when there is one.
+current() {
+    local machine files=("$REPO/$(config_for "$1")")
+    machine=$(machine_file_for "$1")
+    if [ -n "$machine" ] && [ -f "$machine" ]; then files+=("$machine"); fi
+    "current_$1" "${files[@]}"
 }
 
 # 16 -> 16.0, matching how kitty sizes are written.
@@ -70,30 +101,33 @@ as_float() {
     case "$1" in *.*) echo "$1" ;; *) echo "$1.0" ;; esac
 }
 
-# edit_<app> <file>: print the file with the font set. Exits non-zero if the
+# write_<app>: print this machine's font file, whole (nothing else goes in
+# it). bold/italic stay derived from the family, as the tracked configs say.
+write_kitty() {
+    cat <<EOF
+# Written by rcfiles' set-font.sh: this machine's font (untracked). kitty.conf
+# includes it, over its own default; delete this file to go back to that.
+font_family      $FONT
+font_size        $(as_float "$SIZE")
+EOF
+}
+
+# font-family is a list: without the empty entry first, the pick would be
+# added after the tracked config's family, as a fallback.
+write_ghostty() {
+    cat <<EOF
+# Written by rcfiles' set-font.sh: this machine's font (untracked).
+# config.ghostty includes it, over its own default; delete this file to go
+# back to that. The empty font-family clears the default before the pick.
+font-family = ""
+font-family = $FONT
+font-size = $SIZE
+EOF
+}
+
+# edit_sublime <file>: print the file with the font set. Exits non-zero if the
 # expected keys aren't there. The font name is passed through the environment
 # because awk -v would mangle backslashes.
-
-# bold/italic_font stay "auto", i.e. derived from font_family.
-edit_kitty() {
-    FONT_NAME=$FONT FONT_SIZE=$(as_float "$SIZE") awk '
-        /^font_family[ \t]/ { match($0, /^font_family[ \t]+/); $0 = substr($0, 1, RLENGTH) ENVIRON["FONT_NAME"]; f++ }
-        /^font_size[ \t]/   { match($0, /^font_size[ \t]+/);   $0 = substr($0, 1, RLENGTH) ENVIRON["FONT_SIZE"]; s++ }
-        { print }
-        END { exit !(f && s) }
-    ' "$1"
-}
-
-# bold/italic families default to font-family.
-edit_ghostty() {
-    FONT_NAME=$FONT FONT_SIZE=$SIZE awk '
-        /^font-family[ \t]*=/ { match($0, /^font-family[ \t]*=[ \t]*/); $0 = substr($0, 1, RLENGTH) ENVIRON["FONT_NAME"]; f++ }
-        /^font-size[ \t]*=/   { match($0, /^font-size[ \t]*=[ \t]*/);   $0 = substr($0, 1, RLENGTH) ENVIRON["FONT_SIZE"]; s++ }
-        { print }
-        END { exit !(f && s) }
-    ' "$1"
-}
-
 # default_font_size is what "Reset Size" goes back to, so it follows font_size.
 edit_sublime() {
     FONT_NAME=$FONT FONT_SIZE=$SIZE awk '
@@ -120,7 +154,7 @@ pick_app() {
     local -a labels=()
     local app cur choice
     for app in "${APPS[@]}"; do
-        cur=$("current_$app" "$REPO/$(config_for "$app")")
+        cur=$(current "$app")
         labels+=("$(printf '%-13s (now: %s %s)' "$(label_for "$app")" "${cur%%$'\t'*}" "${cur#*$'\t'}")")
     done
     labels+=("All of them")
@@ -170,25 +204,33 @@ ask_size() {
 }
 
 apply() {
-    local app file status=0 before
+    local app file shown status=0 before
     # Global, not local: the EXIT trap runs after this function returns.
     tmp=$(mktemp)
     trap 'rm -f "$tmp"' EXIT
     for app in "${apps[@]}"; do
-        file=$(config_for "$app")
-        before=$("current_$app" "$REPO/$file")
-        if ! "edit_$app" "$REPO/$file" >"$tmp"; then
-            echo "$(label_for "$app"): font settings not found in $file; left alone" >&2
-            status=1
-            continue
+        before=$(current "$app")
+        file=$(machine_file_for "$app")
+        if [ -n "$file" ]; then
+            shown="~${file#"$HOME"}"
+            "write_$app" >"$tmp"
+            mkdir -p "$(dirname "$file")"
+        else
+            shown=$(config_for "$app")
+            file=$REPO/$shown
+            if ! "edit_$app" "$file" >"$tmp"; then
+                echo "$(label_for "$app"): font settings not found in $shown; left alone" >&2
+                status=1
+                continue
+            fi
         fi
-        if cmp -s "$REPO/$file" "$tmp"; then
+        if [ -f "$file" ] && cmp -s "$file" "$tmp"; then
             echo "$(label_for "$app"): already $FONT $SIZE"
             continue
         fi
         # Overwrite in place (not mv) so the file keeps its mode.
-        cat "$tmp" >"$REPO/$file"
-        echo "$(label_for "$app"): ${before%%$'\t'*} ${before#*$'\t'} -> $FONT $SIZE ($file)"
+        cat "$tmp" >"$file"
+        echo "$(label_for "$app"): ${before%%$'\t'*} ${before#*$'\t'} -> $FONT $SIZE ($shown)"
         # kitty and Ghostty reload their config on SIGUSR1 and SIGUSR2.
         if [ "$app" = kitty ] && pkill -USR1 -x kitty; then
             echo "  reloaded the running kitty instances"
@@ -202,7 +244,7 @@ apply() {
 
 check_font_name() {
     case "$FONT" in
-        *[\"\\]*) die "The font name can't contain quotes or backslashes." ;;
+        *[\"\\]* | *$'\n'*) die "The font name can't contain quotes, backslashes or line breaks." ;;
         *[![:space:]]*) ;;
         *) die "The font name is empty." ;;
     esac
@@ -216,7 +258,7 @@ case "${1:-}" in
         ;;
     --show)
         for app in "${APPS[@]}"; do
-            printf '%s\t%s\n' "$app" "$("current_$app" "$REPO/$(config_for "$app")")"
+            printf '%s\t%s\n' "$app" "$(current "$app")"
         done
         exit 0
         ;;
@@ -227,7 +269,7 @@ case "${1:-}" in
         command -v fc-list >/dev/null 2>&1 || die "fc-list not found (install fontconfig)."
         pick_app
         # The first app's current font and size are the defaults shown.
-        cur=$("current_${apps[0]}" "$REPO/$(config_for "${apps[0]}")")
+        cur=$(current "${apps[0]}")
         FONT=$(pick_font "${cur%%$'\t'*}") || die "No font chosen; nothing changed."
         check_font_name
         echo "Font: $FONT" >&2

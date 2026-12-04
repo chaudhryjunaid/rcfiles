@@ -233,7 +233,8 @@ done < <(find home -type l)
 while IFS= read -r f; do
     fail "$f is per-machine and shouldn't be committed"
 done < <(find home \( -path home/.gitconfig -o -name .gitconfig.local -o -name '*.machine' \
-    -o -path home/.ssh/config.local -o -path 'home/.ssh/id_*' \) -print)
+    -o -path home/.ssh/config.local -o -path 'home/.ssh/id_*' \
+    -o -path home/.config/kitty/font.local.conf -o -path 'home/.config/ghostty/auto/*' \) -print)
 # This repo is public: real ssh hosts go in ~/.ssh/config.local.
 if grep -nE '^[[:space:]]*(HostName|User|IdentityFile|ProxyJump)[[:space:]]|^[[:space:]]*Host[[:space:]]+[^*[:space:]]' \
     home/.ssh/config >&2; then
