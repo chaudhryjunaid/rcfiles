@@ -38,6 +38,9 @@ continue to resolve. Start a new login session to pick up the shell change.
 
 ## Maintain the setup
 
+See the [recovery guide](docs/RECOVERY.md) if your shell fails to start,
+a config link breaks, or a tool stops working after an update.
+
 Run these commands from the checkout.
 
 | Command | What it does |
