@@ -28,20 +28,22 @@ session() { "$login_shell" -lc "$*"; }
 git config --global user.name "Test Person"
 git config --global user.email person@example.com
 
-# Before anything runs nvim: it has to be mise's, for this user and for root,
-# not the distro's older one.
+# Before anything runs nvim: it has to be mise's, not the distro's older one.
+# For this user `nvim` is mise's shim or the link below, and for root, the
+# link.
 step "nvim is mise's nvim"
-[ "$(readlink -f /usr/local/bin/nvim)" = "$(readlink -f "$(session mise which nvim)")" ] || {
-    echo "/usr/local/bin/nvim isn't mise's nvim" >&2
+link=/usr/local/bin/nvim
+[ "$(readlink -f "$link")" = "$(readlink -f "$(session mise which nvim)")" ] || {
+    echo "$link isn't mise's nvim" >&2
     exit 1
 }
-for found in "$(session command -v nvim)" "$(sudo sh -c 'command -v nvim')"; do
-    [ "$(readlink -f "$found")" = "$(readlink -f /usr/local/bin/nvim)" ] || {
-        echo "nvim is $found, not mise's" >&2
-        exit 1
-    }
-done
-echo "    $(/usr/local/bin/nvim --version | head -n1), for this user and for root"
+# (Resolved, since Fedora finds it as /usr/local/sbin/nvim: sbin links to bin.)
+roots=$(sudo sh -c 'command -v nvim')
+[ "$(readlink -f "$roots")" = "$(readlink -f "$link")" ] || {
+    echo "root's nvim is $roots, not $link" >&2
+    exit 1
+}
+echo "    $("$link" --version | head -n1), for this user and for root"
 
 step "Neovim's first start, which installs its plugins"
 session nvim --headless +qa
