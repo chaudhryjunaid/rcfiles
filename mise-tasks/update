@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+#MISE description="Update everything this repo sets up, then list what changed in the checkout"
+#MISE quiet=true
+#USAGE flag "--skip <component>" var=#true help="Leave a step out: dotfiles, tools, plugins, nvim or fonts (repeatable)"
+#USAGE flag "--no-pull" help="Use the checkout as it is instead of pulling first"
+
+# Runs each component's update task:
+#   dotfiles  this checkout (git pull) and what it puts in the home directory
+#   tools     mise itself, the mise tools set to "latest", the tldr pages
+#   plugins   antidote and its zsh plugins, liquidprompt, the tmux plugins
+#   nvim      plugins (which rewrites nvim-pack-lock.json in this checkout)
+#             and treesitter parsers
+#   fonts     the programming fonts, when a new Nerd Fonts release is out
+# A step that fails is reported and the rest still run. System packages are
+# left to apt/dnf (and unattended-upgrades).
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../lib/common.sh"
+
+KEEP_GOING=1 run_hooks update dotfiles tools plugins nvim fonts
+
+echo
+if [ -n "$(git -C "$ROOT" status --porcelain 2>/dev/null)" ]; then
+    log "Changed in this checkout (review, then commit):"
+    git -C "$ROOT" status --short | sed 's/^/    /'
+fi
+if [ "${#failed[@]}" -gt 0 ]; then
+    warn "failed: ${failed[*]}"
+    exit 1
+fi
+log "Everything is up to date."

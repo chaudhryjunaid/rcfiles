@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#MISE description="Remove the links to this checkout from the home directory"
+
+# Removes only the links: the copies (~/.ssh/config), the per-machine files
+# (~/.gitconfig, ~/.ssh/config.local, ~/.zshrc.machine) and everything else
+# stay. `mise run dotfiles:install` puts the links back.
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+removed=0
+while IFS= read -r target; do
+    if [ -L "$target" ] && [[ "$(readlink "$target")" == "$SOURCE_DIR"/* ]]; then
+        echo "unlink $target"
+        rm "$target"
+        removed=$((removed + 1))
+    fi
+done < <(cz managed --include=files,symlinks --exclude=externals --path-style=absolute)
+echo "Done: $removed removed."

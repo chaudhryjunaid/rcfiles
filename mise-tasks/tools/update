@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#MISE description="Update mise, the mise tools set to latest, and the tldr pages"
+
+set -uo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+has mise || die "mise not found."
+rc=0
+# Installed by its installer (Ubuntu) it can update itself; from the rpm
+# repo (Fedora) dnf does that, and self-update refuses.
+mise self-update --yes 2>/dev/null || info "mise itself: left to the package manager"
+mise upgrade --yes || rc=1
+if has tldr; then
+    tldr --update --quiet || rc=1
+fi
+exit "$rc"

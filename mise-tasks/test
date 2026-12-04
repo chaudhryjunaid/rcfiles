@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#MISE description="Run the tests; each uses a copy of the checkout and an empty home directory"
+#MISE quiet=true
+#USAGE arg "[file]..." help="Test files to run (default: all of tests/)"
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../lib/common.sh"
+cd "$ROOT"
+if [ "$#" -eq 0 ]; then set -- tests; fi
+exec bats --print-output-on-failure "$@"

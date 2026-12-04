@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#MISE description="Turn on this checkout's pre-commit hook (prek)"
+
+# Commits to this repo then run the checks in .pre-commit-config.yaml on the
+# staged files. To skip them for one commit: git commit --no-verify.
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+if ! git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+    info "not a git checkout; no hook to install"
+    exit 0
+fi
+cd "$ROOT"
+# Older setups pointed core.hooksPath at hooks/, which is gone.
+if [ "$(git config --local core.hooksPath || true)" = hooks ]; then
+    git config --local --unset core.hooksPath
+fi
+prek install

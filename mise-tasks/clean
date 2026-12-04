@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+#MISE description="Free disk space from things that are re-downloaded or rebuilt when needed"
+#MISE quiet=true
+#MISE raw=true
+#USAGE flag "-n --dry-run" help="List what could be deleted, and delete nothing"
+#USAGE flag "-y --yes" help="Delete without asking"
+#USAGE flag "--skip <component>" var=#true help="Leave a step out: tools, nvim, dotfiles, docker or system (repeatable)"
+
+# Runs each component's clean task. For each item it shows the size and asks
+# before deleting:
+#   tools     mise tool versions no config uses any more; the Go build and
+#             module caches; the npm, uv and pip caches
+#   nvim      the old plugin cache from before vim.pack
+#   dotfiles  ~/.rcfiles-backup folders older than 30 days
+#   docker    the build cache and dangling (untagged) images. Volumes and
+#             tagged images are never touched: they can hold data.
+#   system    old snap revisions, which snapd keeps disabled after each
+#             refresh (for snap revert); removing them needs sudo
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../lib/common.sh"
+
+if flag dry-run && flag yes; then die "Give --dry-run or --yes, not both."; fi
+if [ "$(clean_mode)" = dry ] && ! flag dry-run; then
+    warn "not at a terminal, so nothing will be deleted (use --yes to delete without asking)"
+fi
+
+run_hooks clean tools nvim dotfiles docker system
+
+echo
+if [ "$(clean_mode)" = dry ]; then
+    log "Dry run: nothing was deleted."
+else
+    log "Done."
+fi

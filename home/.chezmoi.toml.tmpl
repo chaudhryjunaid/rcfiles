@@ -1,0 +1,31 @@
+{{- /*
+  chezmoi's config for this machine. `chezmoi init` (run by
+  `mise run dotfiles:install`) writes it to ~/.config/chezmoi/chezmoi.toml.
+
+  A machine with no ~/.gitconfig yet is asked for the git name and email,
+  which home/create_dot_gitconfig.tmpl then writes there; one that has the
+  file keeps it and isn't asked.
+*/ -}}
+{{- $name := "" -}}
+{{- $email := "" -}}
+{{- if not (stat (joinPath .chezmoi.homeDir ".gitconfig")) -}}
+{{-   $name = promptStringOnce . "git.name" "Git user.name" -}}
+{{-   $email = promptStringOnce . "git.email" "Git user.email" -}}
+{{- end -}}
+# Written by chezmoi from home/.chezmoi.toml.tmpl in the rcfiles checkout.
+# `mise run dotfiles:install` rewrites it; don't edit it here.
+
+# The checkout (home/ in it is the source directory, see .chezmoiroot), so
+# `chezmoi diff`, `chezmoi apply` and the rest work from anywhere.
+sourceDir = {{ .chezmoi.workingTree | quote }}
+
+# ~/.zshrc and the rest are links to the files in the checkout, not copies:
+# an edit on either side is the same edit, and what tools write to their own
+# config (`mise use -g`, Neovim's plugin lockfile) shows up in `git diff`.
+# Files that need a mode of their own (private_) or are written once
+# (create_) are copies.
+mode = "symlink"
+
+[data.git]
+    name = {{ $name | quote }}
+    email = {{ $email | quote }}

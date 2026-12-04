@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Check that antidote, liquidprompt and the tmux plugins are installed"
+
+set -uo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+section "Plugins"
+while IFS= read -r dir; do
+    if [ -d "$dir" ]; then
+        ok "${dir/#$HOME/\~} installed"
+    else
+        bad "${dir/#$HOME/\~} missing; run: mise run plugins:install"
+    fi
+done < <(cz managed --include=externals --path-style=absolute 2>/dev/null)
+checks_done

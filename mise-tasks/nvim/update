@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#MISE description="Update the Neovim plugins and treesitter parsers"
+
+# vim.pack rewrites nvim-pack-lock.json, which is a link into this checkout:
+# review the change, then commit it.
+
+set -uo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+if ! has nvim; then
+    info "nvim not found"
+    exit 0
+fi
+nvim --headless -i NONE '+lua vim.pack.update(nil, { force = true })' \
+    '+if !empty(v:errmsg) | cquit | endif' +qa || exit 1
+nvim --headless "+lua require('nvim-treesitter').update():wait(600000)" +qa

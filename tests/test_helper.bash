@@ -31,6 +31,8 @@ setup_sandbox() {
     export MISE_DATA_DIR=${MISE_DATA_DIR:-$REAL_HOME/.local/share/mise}
     export MISE_CACHE_DIR=${MISE_CACHE_DIR:-$REAL_HOME/.cache/mise}
     export MISE_STATE_DIR=${MISE_STATE_DIR:-$REAL_HOME/.local/state/mise}
+    # The copy's mise.toml is as trusted as the checkout's, and nothing asks.
+    export MISE_TRUSTED_CONFIG_PATHS=$REPO MISE_YES=1
 
     # Setting a font signals running terminals to reload: record the signal
     # in pkill.log instead of sending it to the real ones.
@@ -77,38 +79,47 @@ commit() {
 # Where the dotfiles are in the checkout, and a script and the Python module
 # to break or load in a test.
 DOTFILES_DIR=home
-SAMPLE_SCRIPT=update.sh
-MANIFESTS_PY=setup/manifests.py
-# The commands that take options, for the --help and bad-option checks.
+SAMPLE_SCRIPT=mise-tasks/update
+MANIFESTS_PY=lib/manifests.py
+# The tasks that take options, for the --help and bad-option checks.
 COMMANDS=(
-    install.sh link.sh update.sh doctor.sh cleanup.sh set-font.sh
-    extra-install.sh manifest-diff.sh manifest-update.sh
-    setup/ensure-fonts.sh setup/install-fonts.sh
+    install update doctor clean dotfiles:install fonts:set fonts:install fonts:find
+    apps:install apps:diff apps:update
 )
-run_command() {
-    local command=$1
-    shift
-    "$REPO/$command" "$@"
-}
+# task <name> [args...]: run a mise task in the copy of the checkout.
+task() { (cd "$REPO" && mise run "$@"); }
+run_command() { task "$@"; }
 
-# Put the dotfiles in $HOME; preview_home only says what would change.
-setup_home() { "$REPO/link.sh"; }
-preview_home() { "$REPO/link.sh" --dry-run; }
-remove_home() { "$REPO/link.sh" --unlink; }
+# Put the dotfiles in $HOME, giving no git identity (and so never asking for
+# one); preview_home only says what would change.
+setup_home() { task dotfiles:install --git-name "" --git-email ""; }
+preview_home() { task dotfiles:install --dry-run; }
+remove_home() { task dotfiles:remove; }
 # setup_home_as <name> <email>: the same, giving a git identity.
-setup_home_as() {
-    "$REPO/link.sh"
-    "$REPO/setup/git-identity.sh" "$1" "$2" <<<y
+setup_home_as() { task dotfiles:install --git-name "$1" --git-email "$2"; }
+# The shared dotfiles, as paths under $HOME (not the two per-machine files
+# that setup only creates).
+list_managed() {
+    (cd "$REPO" && mise exec -- chezmoi --source "$REPO" managed --include=files,symlinks --exclude=externals) |
+        grep -vx -e .gitconfig -e .ssh/config.local
 }
-# The managed files, as paths under $HOME.
-list_managed() { (cd "$REPO/$DOTFILES_DIR" && find . -type f -printf '%P\n'); }
 # checkout_path <path under $HOME>: that dotfile's file in the checkout.
-checkout_path() { echo "$REPO/$DOTFILES_DIR/$1"; }
+checkout_path() {
+    local path=$DOTFILES_DIR/$1
+    path=${path//\/./\/dot_}
+    path=${path/dot_ssh\/config/private_dot_ssh\/private_config}
+    path=${path/\/dot_config\//\/private_dot_config\/}
+    echo "$REPO/$path"
+}
 
-set_font() { "$REPO/set-font.sh" "$@"; }
-show_fonts() { "$REPO/set-font.sh" --show; }
-lint() { "$REPO/lint.sh"; }
-doctor() { "$REPO/doctor.sh"; }
-enable_hooks() { git -C "$REPO" config core.hooksPath hooks; }
-clean() { "$REPO/cleanup.sh" "$@"; }
-install_apps() { "$REPO/extra-install.sh" "$@"; }
+set_font() { task fonts:set "$@"; }
+show_fonts() { task fonts:set --show; }
+# lint and the hook need a git repository: they check tracked files.
+lint() {
+    [ -d "$REPO/.git" ] || init_repo
+    task lint
+}
+doctor() { task doctor; }
+enable_hooks() { task git:install; }
+clean() { task clean "$@"; }
+install_apps() { task apps:install "$@"; }

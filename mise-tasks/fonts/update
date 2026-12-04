@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Re-download the programming fonts when a newer Nerd Fonts release is out"
+
+# The same as fonts:install, which downloads what's missing or out of date.
+exec "$(dirname "$0")/install"

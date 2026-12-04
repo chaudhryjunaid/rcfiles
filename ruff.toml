@@ -1,0 +1,2 @@
+# The oldest Python these scripts run on (Ubuntu 22.04's).
+target-version = "py310"

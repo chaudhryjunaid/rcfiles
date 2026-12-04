@@ -71,8 +71,8 @@ Try these commands from this checkout.
 ```bash
 rg -n --hidden 'mise activate' home
 fd -H 'zsh' home
-bat -n home/.zshrc
-eza --tree --level=2 --group-directories-first home/.config
+bat -n home/dot_zshrc
+eza --tree --level=2 --group-directories-first home/private_dot_config
 tldr tar
 ```
 
@@ -156,7 +156,7 @@ Git protocol.
 **Turn a YAML file into a browsable tree.** Run
 `yq -o=json '.' compose.yml | jless`. Use `jq` when you want a specific
 field or a result you can feed to another command. For example, from this
-repo `jq -r '.plugins | keys[]' home/.config/nvim/nvim-pack-lock.json`
+repo `jq -r '.plugins | keys[]' home/private_dot_config/nvim/nvim-pack-lock.json`
 lists the locked plugins. Jless lets you expand and collapse nested
 data without dumping it all into scrollback.
 
@@ -178,7 +178,7 @@ logs, and resource usage in one view. The shell also sets
 | `dust .` / `ncdu .` | See which directories account for the usage, as a tree or in an interactive browser. |
 | `tokei` | Get a per-language line count for the current source tree. |
 | `hyperfine --warmup 2 'rg --files --hidden home' 'fd -H -t f . home'` | Compare the time taken by two file listings from this checkout. Check the file sets if you need an equivalent-work benchmark. |
-| `./lint.sh` | Check this repo with ShellCheck, shfmt, and the available config validators. |
+| `mise run lint` | Check this repo with ShellCheck, shfmt, and the available config validators. |
 
 `killport 3000` stops the process listening on TCP port 3000 with
 SIGTERM and then SIGKILL if a listener remains. Check `ports` first so
@@ -218,5 +218,5 @@ backtick.
 | Prefix then `Ctrl+S` / `Ctrl+R` | Save / restore with tmux-resurrect. |
 
 Tmux-continuum saves every 15 minutes. The session data lives under
-`~/.local/state/tmux/resurrect`. See the [tmux config](../home/.config/tmux/tmux.conf)
+`~/.local/state/tmux/resurrect`. See the [tmux config](../home/private_dot_config/tmux/tmux.conf)
 for the remaining bindings.

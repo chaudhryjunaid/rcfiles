@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#MISE description="Offer to delete the old Neovim plugin cache from before vim.pack"
+#MISE raw=true
+#USAGE flag "-n --dry-run" help="List what could be deleted, and delete nothing"
+#USAGE flag "-y --yes" help="Delete without asking"
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+
+nvim_data=${XDG_DATA_HOME:-$HOME/.local/share}/nvim
+legacy_plugins=$nvim_data/lazy
+query_dir=$nvim_data/site/queries
+if [ -d "$legacy_plugins" ]; then
+    if [ -d "$query_dir" ] &&
+        [ -n "$(find "$query_dir" -maxdepth 1 -type l -lname "$legacy_plugins/nvim-treesitter/runtime/queries/*" -print -quit)" ]; then
+        info "Start Neovim to migrate the Tree-sitter query links before removing the old plugin cache."
+    else
+        offer "old lazy.nvim plugin cache ($legacy_plugins)" "$(size "$legacy_plugins")" rm -rf -- "$legacy_plugins"
+    fi
+fi

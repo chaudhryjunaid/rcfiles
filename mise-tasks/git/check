@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#MISE description="Check the git identity and this checkout's pre-commit hook"
+
+set -uo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+section "Git"
+if [ -n "$(git config --global user.name)" ] && [ -n "$(git config --global user.email)" ]; then
+    ok "identity: $(git config --global user.name) <$(git config --global user.email)>"
+else
+    bad "no git identity; run: git config --global user.name \"Your Name\" && git config --global user.email you@example.com"
+fi
+hook=$(git -C "$ROOT" rev-parse --git-path hooks/pre-commit 2>/dev/null)
+case "$hook" in /*) ;; *) hook=$ROOT/$hook ;; esac
+if grep -qs prek "$hook"; then
+    ok "this checkout's pre-commit hook is on"
+else
+    bad "pre-commit hook off; run: mise run git:install"
+fi
+checks_done

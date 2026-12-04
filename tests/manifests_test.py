@@ -17,12 +17,14 @@ spec.loader.exec_module(manifests)
 
 class FakeMachine:
     """A machine with only kitty installed as a package."""
-    distro = "ubuntu"
-    packages = {"kitty"}
-    snaps = {}
-    flatpaks = {}
-    extensions = []
-    names = set()
+
+    def __init__(self):
+        self.distro = "ubuntu"
+        self.packages = {"kitty"}
+        self.snaps = {}
+        self.flatpaks = {}
+        self.extensions = []
+        self.names = set()
 
     def origins(self, pkgs):
         return {}
@@ -108,7 +110,7 @@ class Match(unittest.TestCase):
 
     def test_a_candidate_no_row_covers_is_reported(self):
         new = cand("Something New", pkgs=["something-new"])
-        found, uncovered, _ = self.match(new)
+        _, uncovered, _ = self.match(new)
         self.assertEqual(uncovered, [new])
 
     def test_a_row_is_found_by_its_installed_packages_alone(self):

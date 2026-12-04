@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+#MISE description="Install the CLI tools in the mise config, and rustup"
+
+# The tools are listed in home/private_dot_config/mise/config.toml (neovim, node,
+# fzf, ripgrep, ...), read from the checkout, so this works before the
+# dotfiles are in place. Safe to re-run.
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+for cmd in curl mise; do
+    has "$cmd" || die "$cmd not found; run system:install (and run.sh installs mise)."
+done
+MISE_CONFIG="$SOURCE_DIR/private_dot_config/mise/config.toml"
+
+# rustup, for the cargo that mise builds tokei with (it has no release
+# binaries past 12.x).
+if has cargo || [ -x "$HOME/.cargo/bin/cargo" ]; then
+    log "cargo already installed"
+else
+    log "Installing rustup"
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
+        sh -s -- -y --no-modify-path --profile minimal
+fi
+export PATH="$HOME/.cargo/bin:$PATH"
+
+log "Installing tools with mise"
+MISE_GLOBAL_CONFIG_FILE="$MISE_CONFIG" mise install --yes
+
+# Settings for tools that rewrite their own config files, so the files
+# aren't tracked: gh clones and checks out over SSH, like the rest of the git
+# setup; btop gets vim keys (hjkl) and the One Dark theme (the theme file is
+# tracked: home/private_dot_config/btop/themes). Re-running resets these three,
+# nothing else.
+log "Setting gh and btop options"
+MISE_GLOBAL_CONFIG_FILE="$MISE_CONFIG" mise exec -- \
+    gh config set git_protocol ssh || warn "couldn't set gh's git_protocol"
+btop_conf=${XDG_CONFIG_HOME:-$HOME/.config}/btop/btop.conf
+mkdir -p "$(dirname "$btop_conf")"
+for setting in 'color_theme = "onedark"' 'vim_keys = true'; do
+    key=${setting%% =*}
+    if grep -q "^$key *=" "$btop_conf" 2>/dev/null; then
+        sed -i "s|^$key *=.*|$setting|" "$btop_conf"
+    else
+        echo "$setting" >>"$btop_conf"
+    fi
+done

@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+#MISE description="Put the dotfiles in the home directory (chezmoi), backing up anything in the way"
+#MISE raw=true
+#USAGE flag "-n --dry-run" help="Show what would change, and change nothing"
+#USAGE flag "--git-name <name>" help="Git user.name for a new machine, instead of being asked"
+#USAGE flag "--git-email <email>" help="Git user.email for a new machine, instead of being asked"
+
+# home/ is chezmoi's source directory: home/dot_zshrc is ~/.zshrc, and so on.
+# In a name, dot_ is a leading dot, private_ makes it readable by you only
+# (~/.config and ~/.ssh, so chezmoi doesn't open them up to others),
+# and create_ marks a per-machine file that's written once and then left
+# alone (~/.gitconfig, ~/.ssh/config.local). The rest are linked, not copied
+# (mode = "symlink" in home/.chezmoi.toml.tmpl), so keep the checkout where
+# it is. Safe to re-run.
+#
+# chezmoi does the work; this adds what it doesn't do: a backup of files
+# that were in the way (~/.rcfiles-backup/<timestamp>/), and removing the
+# links left behind by a dotfile that was renamed or deleted.
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+
+has chezmoi || die "chezmoi not found; run this through mise: mise run dotfiles:install"
+
+# The git identity: asked for on a machine with no ~/.gitconfig yet, unless
+# given here. With nobody to ask it's left empty, and git won't commit until
+# it's set (git config --global user.name ...).
+answers=()
+if [ -n "${usage_git_name+set}" ]; then answers+=(--promptString "Git user.name=$usage_git_name"); fi
+if [ -n "${usage_git_email+set}" ]; then answers+=(--promptString "Git user.email=$usage_git_email"); fi
+if flag dry-run || ! have_tty; then
+    answers+=(--no-tty)
+    [ -n "${usage_git_name+set}" ] || answers+=(--promptString "Git user.name=")
+    [ -n "${usage_git_email+set}" ] || answers+=(--promptString "Git user.email=")
+fi
+
+# chezmoi's config for this machine comes from home/.chezmoi.toml.tmpl. A
+# preview writes it, and chezmoi's state, to a temporary directory instead.
+where=()
+if flag dry-run; then
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    where=(--config "$tmp/chezmoi.toml" --persistent-state "$tmp/state.boltdb")
+    cz init --config-path "$tmp/chezmoi.toml" --persistent-state "$tmp/state.boltdb" "${answers[@]}"
+else
+    cz init "${answers[@]}"
+fi
+
+# chezmoi replaces what's in the way without asking, so keep a copy first:
+# everything it would modify, except directories (only their mode changes)
+# and old links into this checkout.
+backup_dir="$HOME/.rcfiles-backup/$(date +%Y%m%d-%H%M%S)"
+while IFS= read -r line; do
+    [ "${line:1:1}" = M ] || continue
+    rel=${line:3}
+    target=$HOME/$rel
+    if [ -d "$target" ] && [ ! -L "$target" ]; then continue; fi
+    [ -e "$target" ] || [ -L "$target" ] || continue
+    case "$(readlink "$target" 2>/dev/null || true)" in "$ROOT"/*) continue ;; esac
+    echo "backup ~/$rel -> $backup_dir/$rel"
+    if ! flag dry-run; then
+        mkdir -p "$(dirname "$backup_dir/$rel")"
+        cp -a "$target" "$backup_dir/$rel"
+    fi
+done < <(cz "${where[@]}" status --exclude=externals)
+
+if flag dry-run; then
+    cz "${where[@]}" apply --dry-run --verbose --exclude=externals
+else
+    cz apply --force --exclude=externals
+fi
+
+# Links into this checkout that no longer lead anywhere: in ~, two levels of
+# ~/.config (a config directory that left the repo), and every directory the
+# dotfiles are in.
+{
+    find "$HOME" -maxdepth 1 -xtype l -lname "$ROOT/*" -print0
+    if [ -d "$HOME/.config" ]; then find "$HOME/.config" -maxdepth 2 -xtype l -lname "$ROOT/*" -print0; fi
+    while IFS= read -r dir; do
+        if [ -d "$dir" ]; then find "$dir" -maxdepth 1 -xtype l -lname "$ROOT/*" -print0; fi
+    done < <(cz "${where[@]}" managed --include=dirs --exclude=externals --path-style=absolute)
+} | sort -zu | while IFS= read -r -d '' link; do
+    echo "prune  $link (its file left the checkout)"
+    flag dry-run || rm "$link"
+done
+
+if flag dry-run; then
+    echo "(dry run: nothing was changed)"
+else
+    log "Dotfiles are in place ($(cz managed --include=files,symlinks --exclude=externals | wc -l) files)."
+fi

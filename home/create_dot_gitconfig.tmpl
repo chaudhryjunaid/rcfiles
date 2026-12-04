@@ -1,0 +1,9 @@
+# Per-machine git settings (not in the rcfiles checkout). git reads this file
+# after the shared ~/.config/git/config, so settings here win, and
+# `git config --global` writes here. chezmoi created it once and leaves it
+# alone; change the identity with `git config --global user.name ...`.
+{{- if and .git.name .git.email }}
+[user]
+	name = {{ .git.name }}
+	email = {{ .git.email }}
+{{- end }}

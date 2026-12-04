@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#MISE description="Update antidote and its zsh plugins, liquidprompt and the tmux plugins"
+
+set -uo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+rc=0
+# git pull in each repository in home/.chezmoiexternal.toml.
+cz apply --include=externals --refresh-externals=always || rc=1
+# The zsh plugins antidote manages (~/.zsh_plugins.txt).
+antidote_script="${ZDOTDIR:-$HOME}/.antidote/antidote.zsh"
+if [ -f "$antidote_script" ] && has zsh; then
+    # shellcheck disable=SC2016 # zsh expands $1
+    zsh -c 'source "$1" && antidote update' zsh "$antidote_script" || rc=1
+fi
+exit "$rc"

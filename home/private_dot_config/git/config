@@ -1,0 +1,85 @@
+# Shared git config, linked to ~/.config/git/config by chezmoi. The identity
+# (user.name/email) and anything `git config --global` or git tools write go
+# in the untracked ~/.gitconfig, which git reads after this file (so it wins).
+# chezmoi creates it, with the identity `mise run install` asks for once.
+[user]
+  useConfigOnly = true          # No identity set? Refuse to commit, don't guess one
+[core]
+  editor = nvim
+  pager = delta
+  untrackedCache = true        # Cache untracked-file scans: much faster `git status`
+[init]
+  defaultBranch = dev
+[interactive]
+  diffFilter = delta --color-only
+[delta]
+  navigate = true
+  line-numbers = true
+  hyperlinks = true            # File paths and line numbers are clickable (kitty, Ghostty)
+[log]
+  abbrevCommit = true
+[fetch]
+  prune = true
+  writeCommitGraph = true       # Faster log --graph, merge-base, branch --contains
+[pull]
+  rebase = true                 # Linear history; pairs with rebase.autoStash below
+[push]
+  default = current
+  autoSetupRemote = true  # Auto-create remote branch on first push
+  followTags = true       # Push annotated tags that point at pushed commits
+  useForceIfIncludes = true  # --force-with-lease refuses if you haven't seen the remote's commits
+[rebase]
+  autoStash = true              # Auto-stash/unstash during rebase
+  updateRefs = true             # Update dependent branches
+  autoSquash = true             # Honor fixup!/squash! commits in rebase -i
+[rerere]
+  enabled = true
+  autoUpdate = true             # Stage files that rerere resolved
+[diff]
+  algorithm = histogram         # Cleaner hunks than the default myers
+  colorMoved = default          # Highlight moved (not changed) lines
+  colorMovedWS = allow-indentation-change  # ...even when re-indented
+  mnemonicPrefix = true         # i/ index, w/ working tree, c/ commit, instead of a/ b/
+  tool = nvimdiff               # `git difftool`
+[difftool]
+  prompt = false
+[merge]
+  conflictstyle = zdiff3        # Conflict markers include the base, for humans and AI alike
+  autoStash = true              # Stash/unstash around `git merge`, like rebase.autoStash
+  # `git mergetool` opens Sublime Merge in a desktop session and nvimdiff
+  # elsewhere (ssh, a TTY); -t nvimdiff or -t smerge picks one.
+  tool = nvimdiff
+  guitool = smerge
+[mergetool]
+  guiDefault = auto             # Use merge.guitool when $DISPLAY is set
+  prompt = false
+  keepBackup = false            # No *.orig files left after resolving
+  hideResolved = true           # Pre-apply what git merged cleanly; show only the conflicts
+[mergetool "smerge"]
+  cmd = smerge mergetool \"$BASE\" \"$LOCAL\" \"$REMOTE\" -o \"$MERGED\"
+  trustExitCode = true
+[status]
+  showStash = true              # Say how many stash entries there are
+[transfer]
+  fsckObjects = true            # Reject corrupt or malformed objects on fetch, clone and push
+[blame]
+  coloring = highlightRecent    # Color lines by age
+  markIgnoredLines = true       # Mark lines blamed past an ignored revision with ?
+[alias]
+  s = status --short --branch
+  # Graph log; lazygit and fzf-git (Ctrl-G Ctrl-H) for anything more
+  lg = log --graph --date=relative --pretty=tformat:'%Cred%h%Creset -%C(auto)%d%Creset %s %Cgreen(%an %ad)%Creset'
+  # Delete local branches whose upstream is gone (after fetch.prune)
+  gone = !git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads | awk '$2 == \"[gone]\" {print $1}' | xargs -r git branch -D
+  # Fold staged changes into the last commit, keeping its message
+  recommit = commit --amend --no-edit
+  # Undo the last commit, keeping its changes staged
+  uncommit = reset --soft HEAD~1
+[commit]
+  verbose = true                # Show the diff in the commit message editor
+[branch]
+  sort = -committerdate         # `git branch` lists most recent first
+[tag]
+  sort = version:refname        # v1.10 after v1.9
+[column]
+  ui = auto                     # Columnar `git branch`/`git tag` output

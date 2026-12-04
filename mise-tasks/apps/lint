@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+#MISE description="Check the app manifests' columns, names and homepages"
+
+# Run by prek (.pre-commit-config.yaml) when a manifest changes.
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+if ! has python3; then
+    echo "    skip: python3 not installed"
+    exit 0
+fi
+exec python3 -I "$ROOT/lib/manifests.py" check "$ROOT"

@@ -1,0 +1,80 @@
+# The checks `mise run lint` runs on every tracked file, and the pre-commit
+# hook runs on the staged ones (`mise run git:install` turns the hook on;
+# `git commit --no-verify` skips it once). prek reads this file.
+#
+# Nothing is downloaded to run them: the file checks are built into prek, the
+# tools come from mise.toml, and the rest are the components' lint tasks in
+# mise-tasks/, each run only when a file it covers has changed.
+repos:
+  - repo: builtin
+    hooks:
+      # These two fix the file and fail, so the fix can be reviewed and staged.
+      - id: trailing-whitespace
+        # Two trailing spaces are a Markdown line break.
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: check-added-large-files
+        args: [--maxkb=512]
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: check-executables-have-shebangs
+
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: no keys or tokens (gitleaks)
+        entry: gitleaks dir --no-banner --redact .
+        language: system
+        pass_filenames: false
+
+      # The scripts: tasks, libraries and tests. The rc files under home/
+      # have their own flags, in dotfiles:lint.
+      - id: shellcheck
+        name: shellcheck
+        entry: shellcheck -x
+        language: system
+        types: [shell]
+        exclude: ^home/
+      - id: shfmt
+        name: shfmt (indent 4, as .editorconfig says)
+        entry: shfmt -d -i 4 -ci
+        language: system
+        types: [shell]
+        exclude: ^home/
+      - id: ruff
+        name: ruff
+        entry: ruff check
+        language: system
+        types: [python]
+
+      - id: dotfiles
+        name: dotfiles (mise run dotfiles:lint)
+        entry: mise-tasks/dotfiles/lint
+        language: system
+        pass_filenames: false
+        files: ^home/
+      - id: terminal
+        name: tmux, Ghostty and kitty configs (mise run terminal:lint)
+        entry: mise-tasks/terminal/lint
+        language: system
+        pass_filenames: false
+        files: ^home/private_dot_config/(tmux|ghostty|kitty)/
+      - id: nvim
+        name: Neovim config (mise run nvim:lint)
+        entry: mise-tasks/nvim/lint
+        language: system
+        pass_filenames: false
+        files: ^home/private_dot_config/nvim/
+      - id: fonts
+        name: fontconfig snippets (mise run fonts:lint)
+        entry: mise-tasks/fonts/lint
+        language: system
+        pass_filenames: false
+        files: ^home/private_dot_config/fontconfig/
+      - id: apps
+        name: app manifests (mise run apps:lint)
+        entry: mise-tasks/apps/lint
+        language: system
+        pass_filenames: false
+        files: (\.manifest\.csv|^lib/manifests\.py)$

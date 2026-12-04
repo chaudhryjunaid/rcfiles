@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Pull this checkout, then put the dotfiles in place again"
+#USAGE flag "--no-pull" help="Use the checkout as it is instead of pulling first"
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+
+# --autostash: local edits (nvim-pack-lock.json after a plugin update, say)
+# don't block the pull.
+flag no-pull || git -C "$ROOT" pull --ff-only --autostash
+exec "$ROOT/mise-tasks/dotfiles/install"

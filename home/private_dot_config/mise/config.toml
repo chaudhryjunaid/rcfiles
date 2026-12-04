@@ -1,0 +1,57 @@
+# Global mise config: every CLI tool these dotfiles rely on that isn't a
+# system package. Symlinked to ~/.config/mise/config.toml by chezmoi, so
+# `mise use -g <tool>@<version>` edits this tracked file.
+#
+#   mise install    install anything missing
+#   mise upgrade    move "latest" tools to their newest release
+#   mise ls         show what's installed and active
+
+[settings]
+# Honour .nvmrc / .node-version, so cd-ing into a repo that pins node (the
+# CAN-Go backend's .nvmrc, which CI also reads) switches to that version.
+idiomatic_version_file_enable_tools = ["node"]
+# Leave GOBIN unset so `go install` uses $GOPATH/bin (~/.local/share/go/bin,
+# exported and put on PATH by .shellrc.sh)
+# rather than the current Go version's install dir, which an upgrade drops.
+go.set_gobin = false
+
+[tools]
+node = "26"           # mason's LSP servers need node/npm
+go = "latest"         # also lets mason install gopls
+java = "25"           # current LTS; mise's default vendor is temurin
+chezmoi = "latest" # puts these dotfiles in place (`chezmoi diff`, `chezmoi apply`)
+neovim = "latest"
+tree-sitter = "latest" # nvim-treesitter (main) builds parsers with it
+fzf = "latest"
+ripgrep = "latest"
+bat = "latest"
+delta = "latest"
+zoxide = "latest"
+duf = "latest"
+shellcheck = "latest"
+eza = "latest"
+fd = "latest"
+jq = "latest"
+shfmt = "latest"
+hyperfine = "latest"
+btop = "latest"
+dust = "latest"
+uv = "latest"
+tokei = "latest"      # built with cargo (rustup): no release binaries past 12.x
+lazygit = "latest"    # git TUI (config: ~/.config/lazygit/config.yml)
+lazydocker = "latest"  # Docker TUI
+lnav = "latest"        # log file viewer
+lazyjournal = "latest" # journal, container and file log viewer
+yazi = "latest"        # terminal file manager
+tealdeer = "latest"   # `tldr <command>`: short examples instead of the man page
+gh = "latest"         # GitHub CLI (auth and settings in ~/.config/gh)
+jless = "latest"      # interactive JSON viewer: `jless file.json`, `curl ... | jless`
+edit = "latest"       # Microsoft Edit: simple terminal editor with menus and mouse
+ast-grep = "latest"   # structural code search/rewrite: `ast-grep -p 'foo($A)'` (also `sg`)
+yq = "latest"         # jq for YAML/TOML/XML (mikefarah/yq)
+just = "latest"       # command runner: recipes in a justfile
+direnv = "latest"     # per-directory .envrc (hooked in .zshrc/.bashrc)
+# Pin the upstream static binary release. Ncdu 2.9.2 is source-only.
+"aqua:dev.yorhel.nl/ncdu" = "2.9.1"
+# Not in mise's registry: prebuilt GitHub release binaries.
+"github:dalance/procs" = "latest"

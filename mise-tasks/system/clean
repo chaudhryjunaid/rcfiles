@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+#MISE description="Offer to remove old snap revisions"
+#MISE raw=true
+#USAGE flag "-n --dry-run" help="List what could be deleted, and delete nothing"
+#USAGE flag "-y --yes" help="Delete without asking"
+
+# snapd keeps each snap's previous revisions, disabled, after a refresh (for
+# snap revert). Removing them needs sudo.
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+
+if ! has snap; then
+    info "snap not available"
+    exit 0
+fi
+# "<name> <rev>" for each disabled revision.
+mapfile -t old_snaps < <(snap list --all 2>/dev/null | awk 'NR > 1 && $NF ~ /disabled/ { print $1, $3 }')
+if [ "${#old_snaps[@]}" -gt 0 ]; then
+    files=()
+    for s in "${old_snaps[@]}"; do files+=("/var/lib/snapd/snaps/${s% *}_${s#* }.snap"); done
+    remove_old_snaps() {
+        local s rc=0
+        for s in "${old_snaps[@]}"; do
+            $SUDO snap remove "${s% *}" --revision="${s#* }" || rc=1
+        done
+        return "$rc"
+    }
+    offer "${#old_snaps[@]} old snap revision(s): $(printf '%s ' "${old_snaps[@]% *}")" "$(size "${files[@]}")" remove_old_snaps
+fi

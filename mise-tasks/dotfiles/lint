@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+#MISE description="Check the dotfiles: shell syntax, the git and Sublime configs, nothing private or per-machine"
+
+# Run by prek (.pre-commit-config.yaml) when a file under home/ changes. A
+# check whose tool isn't installed is skipped.
+
+set -uo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+cd "$ROOT" || exit 1
+
+status=0
+fail() {
+    echo "    FAIL: $*" >&2
+    status=1
+}
+
+# The rc files have no extension or shebang, so the shellcheck and shfmt
+# checks for scripts don't see them. They source things that only exist at
+# runtime (SC1090/1091), and indent 2 (home/dot_editorconfig). zsh files
+# aren't checked beyond their syntax: neither tool fully supports zsh.
+shellcheck -s bash -e SC1090,SC1091 home/dot_shellrc.sh home/dot_bashrc home/dot_profile || status=1
+shfmt -d -ln bash -i 2 -ci home/dot_shellrc.sh home/dot_bashrc || status=1
+shfmt -d -ln posix -i 2 -ci home/dot_profile || status=1
+for f in home/dot_bashrc home/dot_profile home/dot_shellrc.sh; do
+    bash -n "$f" || status=1
+done
+if has zsh; then
+    # dot_shellrc.sh is sourced by zsh too.
+    for f in home/dot_zshrc home/dot_zprofile home/dot_shellrc.sh; do
+        zsh -n "$f" || status=1
+    done
+fi
+
+git config -f home/private_dot_config/git/config --list >/dev/null || status=1
+
+# Sublime allows // comments and trailing commas; this file uses only
+# whole-line comments.
+if has python3; then
+    python3 -I - home/private_dot_config/sublime-text/Packages/User/Preferences.sublime-settings <<'EOF' || status=1
+import json, re, sys
+path = sys.argv[1]
+try:
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    text = re.sub(r"(?m)^\s*//.*$", "", text)
+    text = re.sub(r",(\s*[}\]])", r"\1", text)
+    json.loads(text)
+except (OSError, ValueError) as e:
+    sys.exit(f"    FAIL: {path}: {e}")
+EOF
+fi
+
+# chezmoi links to regular files; a link in home/ would be applied as a file.
+while IFS= read -r f; do
+    fail "$f is a symlink (chezmoi's name for one is symlink_...)"
+done < <(find home -type l)
+# Per-machine files stay out of the checkout, apart from the create_
+# templates they start from.
+while IFS= read -r f; do
+    fail "$f is per-machine and shouldn't be committed"
+done < <(find home \( -name 'dot_gitconfig*' -o -name '*.machine' -o -name '*id_*' -path '*dot_ssh*' \
+    -o -name font.local.conf -o -path 'home/private_dot_config/ghostty/auto/*' \) -print)
+# This repo is public: real ssh hosts go in ~/.ssh/config.local.
+if grep -nE '^[[:space:]]*(HostName|User|IdentityFile|ProxyJump)[[:space:]]|^[[:space:]]*Host[[:space:]]+[^*[:space:]]' \
+    home/private_dot_ssh/private_config >&2; then
+    fail "home/private_dot_ssh/private_config names a host; put it in ~/.ssh/config.local"
+fi
+
+exit "$status"

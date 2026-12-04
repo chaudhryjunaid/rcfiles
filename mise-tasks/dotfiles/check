@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+#MISE description="Check that every dotfile is in place"
+
+set -uo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+section "Dotfiles"
+if ! has chezmoi; then
+    bad "chezmoi not found; run this through mise: mise run doctor"
+elif [ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/chezmoi/chezmoi.toml" ]; then
+    bad "not set up on this machine yet; run: mise run install"
+else
+    if cz verify --exclude=externals 2>/dev/null; then
+        ok "every dotfile is in place ($(cz managed --include=files,symlinks --exclude=externals | wc -l) files, from $SOURCE_DIR)"
+    else
+        bad "dotfiles out of date; run: mise run dotfiles:install"
+        cz status --exclude=externals 2>&1 | sed 's/^/      /'
+    fi
+    dangling=$(find "$HOME" "$HOME/.config" -maxdepth 2 -xtype l -lname "$ROOT/*" 2>/dev/null | sort -u)
+    if [ -n "$dangling" ]; then
+        bad "links to files that left the checkout; run: mise run dotfiles:install"
+        while IFS= read -r link; do printf '      %s\n' "$link"; done <<<"$dangling"
+    fi
+fi
+checks_done

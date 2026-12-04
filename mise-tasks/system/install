@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+#MISE description="Install the distro packages, make nvim the system editor and zsh the login shell"
+#MISE raw=true
+
+# For Ubuntu (24.04+) and Fedora (tested on 44), their derivatives, and both
+# under WSL. Needs sudo. Safe to re-run. The CLI tools (neovim, node, fzf,
+# ripgrep, ...) come from mise instead: see tools:install.
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+if ! DISTRO=$(detect_distro); then
+    die "Only Ubuntu and Fedora are supported. Install the packages listed in mise-tasks/system/install by hand, then: mise run install --skip system"
+fi
+
+# The packages both distros have under the same name, then each one's own.
+# (lib/manifests.py reads these three lists: what's in them isn't an "app
+# someone installed by hand".)
+PKGS=(
+    zsh git curl unzip ca-certificates fontconfig
+    git-crypt git-lfs
+    tmux
+    wl-clipboard xclip
+    neovim # system editor (root, sudo, visudo); you get mise's nvim
+)
+UBUNTU_PKGS=(
+    build-essential # C compiler for nvim-treesitter parsers and cargo
+)
+FEDORA_PKGS=(
+    util-linux       # chsh, missing from minimal installs
+    gcc gcc-c++ make # C compiler for nvim-treesitter parsers and cargo
+)
+
+case "$DISTRO" in
+    ubuntu)
+        log "Updating apt package lists"
+        $SUDO apt-get update -y
+        log "Installing packages"
+        $SUDO apt-get install -y "${PKGS[@]}" "${UBUNTU_PKGS[@]}"
+
+        # Make the distro's nvim the system default for `editor`, `vi` and
+        # `vim` (Ubuntu's default editor is nano), used where $EDITOR isn't:
+        # root shells, visudo, programs that call /usr/bin/editor. In your own
+        # shells and the desktop session, EDITOR=nvim (and PATH) pick mise's
+        # newer nvim instead.
+        for name in editor vi vim; do
+            # (No grep -q: with pipefail, its early exit could fail the pipeline.)
+            if update-alternatives --list "$name" 2>/dev/null | grep -x /usr/bin/nvim >/dev/null; then
+                $SUDO update-alternatives --set "$name" /usr/bin/nvim >/dev/null
+            fi
+        done
+        log "Default editor: nvim"
+        ;;
+    fedora)
+        log "Installing packages" # (dnf refreshes its metadata itself)
+        $SUDO dnf install -y "${PKGS[@]}" "${FEDORA_PKGS[@]}"
+
+        # Make nvim the system default editor. Fedora picks it with a package
+        # that provides system-default-editor (nano-default-editor by
+        # default), whose /etc/profile.d script sets EDITOR in login shells;
+        # there's no neovim one, so this script, sorted after nano's, takes
+        # over from it. It leaves an EDITOR/VISUAL set to anything other than
+        # nano alone.
+        log "Setting nvim as the default editor (/etc/profile.d/zz-nvim-default-editor.sh)"
+        $SUDO tee /etc/profile.d/zz-nvim-default-editor.sh >/dev/null <<'EOF'
+# Installed by rcfiles (mise run system:install): nvim as the default editor.
+# Runs after nano-default-editor.sh and overrides only nano (or nothing).
+case "${EDITOR:-}" in
+    ""|nano|/usr/bin/nano) EDITOR=/usr/bin/nvim; export EDITOR ;;
+esac
+case "${VISUAL:-}" in
+    ""|nano|/usr/bin/nano) VISUAL=/usr/bin/nvim; export VISUAL ;;
+esac
+EOF
+        ;;
+esac
+
+# git-lfs filters, in /etc/gitconfig, so they're there for every user and
+# whether or not ~/.gitconfig exists yet.
+if has git-lfs; then
+    log "Registering git-lfs filters system-wide"
+    $SUDO git lfs install --system --skip-repo >/dev/null
+fi
+
+# Make zsh the default login shell, by a path /etc/shells lists: on Fedora,
+# where sbin is merged into bin, `command -v zsh` can answer /usr/sbin/zsh.
+case "$(getent passwd "$(id -un)" | cut -d: -f7)" in
+    */zsh) log "zsh is already the default shell" ;;
+    *)
+        ZSH_BIN=$(grep -m1 '/zsh$' /etc/shells || command -v zsh)
+        log "Setting zsh as the default shell"
+        $SUDO chsh -s "$ZSH_BIN" "$(id -un)" ||
+            warn "could not change shell; run: chsh -s $ZSH_BIN"
+        ;;
+esac
+
+# Hide launchers that only open a terminal program from the app grid: vim
+# and nvim (you start them from a shell), info and texdoctk (dependencies of
+# ubuntu-standard and texlive). A copy in ~/.local/share/applications with
+# NoDisplay=true overrides the system one; delete the copy to bring it back.
+# A copy that's already there is left alone.
+HIDE_LAUNCHERS=(vim nvim info texdoctk)
+apps_dir=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+log "Hiding terminal-program launchers"
+for name in "${HIDE_LAUNCHERS[@]}"; do
+    src=/usr/share/applications/$name.desktop
+    dest=$apps_dir/$name.desktop
+    if [ -f "$src" ] && [ ! -e "$dest" ]; then
+        mkdir -p "$apps_dir"
+        sed '/^\[Desktop Entry\]/a NoDisplay=true' "$src" >"$dest"
+        info "hid $name"
+    fi
+done

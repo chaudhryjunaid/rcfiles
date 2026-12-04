@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+#MISE description="Check that Neovim starts cleanly with its plugins and parsers"
+
+set -uo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+section "Neovim"
+data=${XDG_DATA_HOME:-$HOME/.local/share}/nvim
+if ! has nvim; then
+    bad "nvim not found"
+    checks_done
+fi
+# Startup errors, missing configured plugins, and parsers whose highlight
+# queries don't load (e.g. links into a deleted plugin directory). Each
+# result is one line: "<key>\t<value>".
+report=$(timeout 60 nvim --headless -i NONE --cmd 'let g:rcfiles_check = v:true' +'lua vim.defer_fn(function()
+    local out = {}
+    table.insert(out, "errmsg\t" .. vim.v.errmsg)
+    table.insert(out, "missing\t" .. (vim.g.rcfiles_missing_plugins or ""))
+    local langs, bad = {}, {}
+    for _, f in ipairs(vim.api.nvim_get_runtime_file("parser/*.so", true)) do
+        local lang = vim.fn.fnamemodify(f, ":t:r")
+        if not langs[lang] then
+            langs[lang] = true
+            local qok, q = pcall(vim.treesitter.query.get, lang, "highlights")
+            if not (qok and q) then table.insert(bad, lang) end
+        end
+    end
+    table.insert(out, "parsers\t" .. vim.tbl_count(langs))
+    table.insert(out, "nohighlight\t" .. table.concat(bad, " "))
+    io.stdout:write(table.concat(out, "\n"), "\n")
+    vim.cmd("qa!")
+end, 1500)' </dev/null 2>/dev/null)
+field() { awk -F'\t' -v k="$1" '$1 == k { print $2 }' <<<"$report"; }
+if [ -z "$report" ]; then
+    bad "nvim didn't start (try: nvim --headless +qa)"
+else
+    errmsg=$(field errmsg)
+    if [ -z "$errmsg" ]; then ok "starts without errors"; else bad "startup error: $errmsg"; fi
+    plugin_missing=$(field missing)
+    if [ -z "$plugin_missing" ]; then
+        ok "all configured plugins are installed"
+    else
+        bad "plugins not installed: $plugin_missing (run nvim to install them)"
+    fi
+    nohl=$(field nohighlight)
+    if [ -z "$nohl" ]; then
+        ok "all $(field parsers) treesitter parsers have highlight queries"
+    else
+        bad "no highlighting for: $nohl (in nvim: :TSInstall! $nohl)"
+    fi
+fi
+broken_links=$(find "$data/site/queries" -maxdepth 1 -xtype l -printf '%f ' 2>/dev/null)
+broken_links=${broken_links% }
+if [ -z "$broken_links" ]; then
+    ok "no broken treesitter query links"
+else
+    bad "broken query links: $broken_links (in nvim: :TSInstall! $broken_links)"
+fi
+checks_done

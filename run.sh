@@ -1,13 +1,13 @@
 #!/bin/bash
 
-# run.sh — set up a machine straight from GitHub: clone this repo (or update
-# the clone), run install.sh, then install the programming fonts
-# (setup/ensure-fonts.sh: JetBrainsMono Nerd Font, the default in the kitty
-# and Ghostty configs, and nine others). A machine's own font pick
-# (set-font.sh) is kept outside the clone and left alone. Safe to re-run.
+# run.sh — set up a machine straight from GitHub: install git and mise if
+# they're missing, clone this repo (or update the clone), then run
+# `mise run install` in it: packages, dotfiles, plugins, tools and fonts. A
+# machine's own font pick (mise run fonts:set) is kept outside the clone and
+# left alone. Safe to re-run.
 #
 # The clone goes to $RCFILES_DIR (default ~/setup/rcfiles) and has to stay
-# there: link.sh symlinks the dotfiles in $HOME into it.
+# there: the dotfiles in $HOME are links into it.
 #
 # Usage: curl -fsSL https://raw.githubusercontent.com/chaudhryjunaid/rcfiles/master/run.sh | bash
 #    or: wget -qO- https://raw.githubusercontent.com/chaudhryjunaid/rcfiles/master/run.sh | bash
@@ -23,22 +23,42 @@ die() {
     echo "$*" >&2
     exit 1
 }
+has() { command -v "$1" >/dev/null 2>&1; }
 
 # Everything runs from main, called on the last line, so bash has read the
 # whole script before running any of it: a download cut short runs nothing.
 main() {
-    local sudo=""
+    local sudo="" missing=()
     if [ "$(id -u)" -ne 0 ]; then sudo="sudo"; fi
 
-    if ! command -v git >/dev/null 2>&1; then
-        log "Installing git"
-        if command -v apt-get >/dev/null 2>&1; then
-            $sudo apt-get update -q && $sudo apt-get install -y git
-        elif command -v dnf >/dev/null 2>&1; then
-            $sudo dnf install -y git
+    has git || missing+=(git)
+    has curl || missing+=(curl)
+    if [ "${#missing[@]}" -gt 0 ]; then
+        log "Installing ${missing[*]}"
+        if has apt-get; then
+            $sudo apt-get update -q && $sudo apt-get install -y "${missing[@]}"
+        elif has dnf; then
+            $sudo dnf install -y "${missing[@]}"
         else
-            die "git not found; install it and rerun."
+            die "${missing[*]} not found; install and rerun."
         fi
+    fi
+
+    # mise runs the rest (the tasks in mise-tasks/) and installs their tools.
+    # On Fedora it comes from mise's rpm repo, so dnf keeps it updated;
+    # elsewhere from its installer, into ~/.local/bin (update it with
+    # `mise self-update`).
+    export PATH="$HOME/.local/bin:$PATH"
+    if has mise; then
+        log "mise already installed"
+    elif has dnf; then
+        log "Installing mise (rpm repo)"
+        curl -fsSL https://mise.jdx.dev/rpm/mise.repo |
+            $sudo tee /etc/yum.repos.d/mise.repo >/dev/null
+        $sudo dnf install -y mise
+    else
+        log "Installing mise"
+        curl -fsSL https://mise.run | sh
     fi
 
     if [ -d "$DIR/.git" ]; then
@@ -54,23 +74,15 @@ main() {
         git clone "$REPO_URL" "$DIR"
     fi
 
-    "$DIR/install.sh"
-
-    # The mise tools install.sh installed (fzf, jq, ...) are only on PATH in
-    # new shells.
-    if command -v mise >/dev/null 2>&1; then
-        eval "$(mise activate bash --shims)"
-    fi
-
-    # The programming fonts (JetBrainsMono Nerd Font among them). A font that
-    # won't download (GitHub being down, say) shouldn't stop the rest.
-    log "Installing fonts (setup/ensure-fonts.sh)"
-    "$DIR/setup/ensure-fonts.sh" || warn "some fonts didn't install"
-    log "To pick another font for this machine: $DIR/set-font.sh"
+    # Allow the clone's mise.toml (its tools and tasks), then hand over.
+    cd "$DIR"
+    mise trust --quiet
+    mise run install
+    log "To pick another font for this machine: cd $DIR && mise run fonts:set"
 }
 
-# Piped into bash, stdin is this script: give the prompts in install.sh (the
-# git identity) the terminal instead.
+# Piped into bash, stdin is this script: give the prompts (sudo, the git
+# identity) the terminal instead.
 if [ ! -t 0 ] && { : </dev/tty; } 2>/dev/null; then
     main </dev/tty
 else

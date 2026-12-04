@@ -1,6 +1,6 @@
 # Terminal shortcuts
 
-The shortcuts below work in both [Kitty](../home/.config/kitty/kitty.conf) and [Ghostty](../home/.config/ghostty/config.ghostty) on Linux unless marked otherwise.
+The shortcuts below work in both [Kitty](../home/private_dot_config/kitty/kitty.conf) and [Ghostty](../home/private_dot_config/ghostty/config.ghostty) on Linux unless marked otherwise.
 
 ## Splits
 

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+#MISE description="Check that this machine is set up the way this repo expects (changes nothing)"
+#MISE quiet=true
+#USAGE long_about "Check that this machine is set up the way this repo expects: dotfiles, shell, plugins, git, tools, Neovim and fonts. Changes nothing. Prints ✓ (fine), ! (worth a look) or ✗ (broken, with the fix) for each check, and exits 1 if anything is broken."
+
+# Runs each component's check task. Each check prints ✓ (fine), ! (worth a
+# look) or ✗ (broken, with the fix). Exits 1 if anything is broken. Run it
+# after `mise run install` on a new machine, after `mise run update`, or when
+# something looks off.
+
+set -uo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../lib/common.sh"
+no_options "$@"
+
+RCFILES_TALLY=$(mktemp)
+export RCFILES_TALLY
+trap 'rm -f "$RCFILES_TALLY"' EXIT
+
+for component in dotfiles system plugins git tools nvim fonts; do
+    "$ROOT/mise-tasks/$component/check"
+done
+
+fails=$(grep -cx bad "$RCFILES_TALLY")
+notes=$(grep -cx note "$RCFILES_TALLY")
+echo
+if [ "$fails" -gt 0 ]; then
+    printf '%s%d broken%s, %d to look at.\n' "$red" "$fails" "$reset" "$notes"
+    exit 1
+fi
+if [ "$notes" -gt 0 ]; then
+    printf 'Nothing broken; %d to look at.\n' "$notes"
+else
+    echo "All good."
+fi

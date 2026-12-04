@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+#MISE description="Check every tracked file: scripts, configs, manifests, no keys or tokens"
+#MISE quiet=true
+
+# The checks are in .pre-commit-config.yaml: shellcheck, shfmt, ruff,
+# gitleaks, the usual file checks, and each component's lint task. prek runs
+# them here on every tracked file, and before each commit on the staged ones
+# (`mise run git:install` sets that up). A new file is checked once it's
+# staged (git add).
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../lib/common.sh"
+no_options "$@"
+cd "$ROOT"
+exec prek run --all-files

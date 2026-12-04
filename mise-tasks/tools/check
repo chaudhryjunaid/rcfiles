@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+#MISE description="Check that the expected commands and every mise tool are installed"
+
+set -uo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+section "Tools"
+missing=()
+for cmd in zsh git curl unzip tmux cc mise chezmoi nvim tree-sitter fzf rg fd bat delta eza \
+    zoxide jq yq ast-grep just direnv lazygit tldr gh jless edit shellcheck shfmt; do
+    has "$cmd" || missing+=("$cmd")
+done
+if [ "${#missing[@]}" -eq 0 ]; then
+    ok "all expected commands are on PATH"
+else
+    bad "not found: ${missing[*]} (mise run install installs them; mise ones: mise install)"
+fi
+if has mise; then
+    mise_missing=$(mise ls --missing 2>/dev/null)
+    if [ -z "$mise_missing" ]; then
+        ok "every tool in the mise config is installed"
+    else
+        bad "mise tools not installed (run: mise install):"
+        while IFS= read -r line; do printf '      %s\n' "$line"; done <<<"$mise_missing"
+    fi
+fi
+checks_done

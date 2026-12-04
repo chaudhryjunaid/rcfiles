@@ -87,6 +87,12 @@ MANAGED=(
     [ "$(stat -c %a "$HOME/.ssh/config.local")" = 600 ]
 }
 
+@test "a private ~/.config stays private" {
+    mkdir -m 700 "$HOME/.config"
+    setup_home
+    [ "$(stat -c %a "$HOME/.config")" = 700 ]
+}
+
 @test "a dotfile removed from the checkout is removed from \$HOME" {
     setup_home
     rm "$(checkout_path .inputrc)"

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="Clone antidote, liquidprompt and the tmux plugins"
+
+# They're listed in home/.chezmoiexternal.toml; chezmoi clones the ones that
+# aren't there yet. antidote then installs the zsh plugins in
+# ~/.zsh_plugins.txt the first time zsh starts.
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+cz apply --include=externals

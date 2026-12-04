@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+#MISE description="Check that the programming fonts, and the font each app is set to, are installed"
+
+set -uo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+section "Fonts"
+if ! has fc-list; then
+    bad "fc-list not found (install fontconfig)"
+    checks_done
+fi
+families=$(fc-list --format '%{family[0]}\n' | sort -u)
+installed() { grep -Fx -- "$1" >/dev/null <<<"$families"; }
+# The families fonts:install installs (its "Name=Family" lines).
+missing=()
+count=0
+while IFS= read -r family; do
+    count=$((count + 1))
+    installed "$family" || missing+=("$family")
+done < <(sed -n 's/^ *"[A-Za-z]*=\(.*\)"$/\1/p' "$ROOT/mise-tasks/fonts/install")
+if [ "${#missing[@]}" -eq 0 ]; then
+    ok "all $count fonts from fonts:install are installed"
+else
+    bad "not installed: ${missing[*]}; run: mise run fonts:install"
+fi
+# The font each app is set to (a missing one falls back silently).
+while IFS=$'\t' read -r app family size; do
+    if installed "$family"; then
+        ok "$app: $family $size"
+    elif [ "$app" = ghostty ] && [ "$family" = "JetBrains Mono" ]; then
+        ok "$app: $family $size (bundled with Ghostty)"
+    else
+        note "$app is set to '$family', which isn't installed (it falls back to a default); fix with: mise run fonts:set"
+    fi
+done < <("$ROOT/mise-tasks/fonts/set" --show)
+checks_done

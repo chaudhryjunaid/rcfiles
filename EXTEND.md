@@ -13,14 +13,14 @@ Paths below use the default Linux layout. Environment overrides such as
 | --- | --- |
 | OS packages | Typically `/usr/bin` and related system directories. apt or dnf owns Zsh, Git, Git LFS, Git Crypt, tmux, compilers, clipboard utilities, and the system Neovim. |
 | mise executable | `~/.local/bin/mise` on Ubuntu when installed by the bootstrap, or the RPM-managed executable on Fedora. Setup keeps an existing mise installation. |
-| mise runtimes and CLI tools | `~/.local/share/mise/installs/`. Node and npm, Go, Temurin Java, the interactive Neovim, and the CLI tool set are declared in [mise config](home/.config/mise/config.toml). |
+| mise runtimes and CLI tools | `~/.local/share/mise/installs/`. Node and npm, Go, Temurin Java, the interactive Neovim, and the CLI tool set are declared in [mise config](home/private_dot_config/mise/config.toml). |
 | mise shims and cache | `~/.local/share/mise/shims/` and `~/.cache/mise/`. Login files add shims for desktop applications and login sessions that skip the interactive config. Interactive Bash and Zsh activate mise directly. |
 | Rust | Rustup, when needed, installs toolchains under `~/.rustup/`. Cargo places user-installed commands in `~/.cargo/bin/` by default. |
 | Go | Mise owns the Go runtime. The shell sets `GOPATH=~/.local/share/go` and `GOMODCACHE=~/.cache/go/mod`. With `GOBIN` unset, installed commands go in `~/.local/share/go/bin/` and survive runtime upgrades. |
 | Python and uv | The repo installs uv via mise. uv may manage Python runtimes, project environments, and isolated CLI environments. Inspect them with `uv python dir`, `uv tool dir`, and `uv tool dir --bin`. |
 | User executables | `~/.local/bin/` and `~/bin/` are on the interactive shell's path. `~/.local/bin/` is the usual place for standalone release binaries. |
-| Shell integrations | Antidote lives at `${ZDOTDIR:-$HOME}/.antidote` and keeps plugin checkouts in `~/.cache/antidote/` by default. Liquidprompt lives at `${XDG_DATA_HOME:-$HOME/.local/share}/liquidprompt`. |
-| Editor integrations | Neovim keeps its plugins and Mason tools under `~/.local/share/nvim/` by default. The tracked plugin revisions live in [nvim-pack-lock.json](home/.config/nvim/nvim-pack-lock.json). |
+| Shell integrations | chezmoi clones these. Antidote lives at `${ZDOTDIR:-$HOME}/.antidote` and keeps plugin checkouts in `~/.cache/antidote/` by default. Liquidprompt lives at `${XDG_DATA_HOME:-$HOME/.local/share}/liquidprompt`. |
+| Editor integrations | Neovim keeps its plugins and Mason tools under `~/.local/share/nvim/` by default. The tracked plugin revisions live in [nvim-pack-lock.json](home/private_dot_config/nvim/nvim-pack-lock.json). |
 
 Use these commands to find the binary or config that is actually active.
 
@@ -74,7 +74,7 @@ mise use watchexec@latest
 
 # Make a tool part of this rcfiles checkout's default set
 mise use --global watchexec@latest
-git diff -- home/.config/mise/config.toml
+git diff -- home/private_dot_config/mise/config.toml
 ```
 
 The global config is a symlink into this repo, so `mise use --global`
@@ -133,9 +133,16 @@ installs. If you intentionally use npm's global install, inspect
 
 ## Configuration and overrides
 
-- Put shared dotfiles under `home/`. Run `./link.sh --dry-run` to review
-  destination paths, then `./link.sh` to apply them. `./link.sh --unlink`
-  removes links belonging to this checkout.
+- Put shared dotfiles under `home/`, named the way
+  [chezmoi](https://www.chezmoi.io/reference/source-state-attributes/)
+  expects: `dot_` for a leading dot, `private_` for a file only you may
+  read, and `create_` for a file that is written once and then left
+  alone. Run `mise run dotfiles:install --dry-run` to review the
+  changes, then `mise run dotfiles:install` to apply them.
+  `mise run dotfiles:remove` removes links belonging to this checkout.
+- Add a plugin that is a Git checkout to
+  [home/.chezmoiexternal.toml](home/.chezmoiexternal.toml), then run
+  `mise run plugins:install`.
 - Put local shell aliases, PATH additions, and SDK initialization in
   `~/.zshrc.machine` or `~/.bashrc.machine`. Both load at the end of
   their main config. Direct third-party installers to those files or
@@ -144,14 +151,15 @@ installs. If you intentionally use npm's global install, inspect
   a project `mise.toml`. Use a Git-ignored `mise.local.toml` for local
   overrides, or an approved `.envrc` for variables to load and unload on
   directory changes. Review project configs before trusting them.
-- Add Zsh plugins to [home/.zsh_plugins.txt](home/.zsh_plugins.txt).
+- Add Zsh plugins to [home/dot_zsh_plugins.txt](home/dot_zsh_plugins.txt).
   Preserve the completion setup before fzf-tab and keep syntax
   highlighting last. Open a new Zsh session to pick up changes.
 - Keep host-specific SSH settings in `~/.ssh/config.local`. Put Git
   identity and machine-specific overrides in `~/.gitconfig`, which Git
-  reads after the shared config. Run `./setup/git-identity.sh` to set a
-  name and email. Signing is optional.
-- Set a machine's terminal font with `./set-font.sh`. It writes
+  reads after the shared config. Setup asks for a name and email once;
+  change them later with `git config --global user.name` and
+  `user.email`. Signing is optional.
+- Set a machine's terminal font with `mise run fonts:set`. It writes
   `~/.config/kitty/font.local.conf` or `~/.config/ghostty/auto/font.ghostty`,
   which the shared configs include after their default font. Delete the
   file to return to the default. To change the default for every machine,
@@ -163,6 +171,34 @@ installs. If you intentionally use npm's global install, inspect
   To remove a plugin after deleting its spec, restart and call
   `:lua vim.pack.del({ "plugin-name" })`.
 
+## Add a component
+
+A component is a directory in `mise-tasks/`, and each executable file in
+it is a task. `mise-tasks/foo/check` runs as `mise run foo:check`.
+
+```bash
+#!/usr/bin/env bash
+#MISE description="Check that foo is set up"
+#MISE quiet=true
+set -euo pipefail
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+section "foo"
+if has foo; then ok "foo is installed"; else bad "foo is missing: mise use -g foo"; fi
+checks_done
+```
+
+Name the file after what it does: `install`, `update`, `check`, `clean`,
+or `lint`. Then add the component to the list in the command that runs
+them all (`mise-tasks/install`, `update`, `doctor`, or `clean`), which
+also sets the order. A `lint` task is listed in
+[.pre-commit-config.yaml](.pre-commit-config.yaml) with the files it
+applies to. Declare options with `#USAGE` lines, as
+[mise-tasks/clean](mise-tasks/clean) does, and read them with `flag`.
+[lib/common.sh](lib/common.sh) has the helpers for output, checks, and
+cleanup prompts.
+
 ## Optional apps and manifests
 
 The [GUI manifest](gui-apps.manifest.csv) and
@@ -172,23 +208,23 @@ The `install` column records where an app came from. The `ubuntu` and
 `fedora` columns identify native packages when available.
 
 ```bash
-./extra-install.sh --dry-run
-./extra-install.sh --cli-only
-./manifest-diff.sh
-./manifest-update.sh --dry-run
+mise run apps:install --dry-run
+mise run apps:install --cli-only
+mise run apps:diff
+mise run apps:update --dry-run
 ```
 
 The extra installer handles native packages and supported Snap and
 Flatpak entries, and lists the apps that need manual steps. The manifest
 comparison is an inventory check. Check package ownership before
-removing anything. `manifest-update.sh` adds missing entries,
+removing anything. `apps:update` adds missing entries,
 and `--prune` also drops entries absent from this machine. Review the
 CSV diff before committing so a machine-specific inventory doesn't
 accidentally remove shared entries.
 
-For fonts, `./setup/install-fonts.sh [FOLDER]` can search distro packages,
+For fonts, `mise run fonts:find [FOLDER]` can search distro packages,
 Nerd Fonts, Google Fonts, and a local directory. The default directory
-is `~/media/fonts`. `./setup/ensure-fonts.sh --update` refreshes the
+is `~/media/fonts`. `mise run fonts:install --update` refreshes the
 preselected Nerd Fonts under `~/.local/share/fonts/`.
 
 ## Useful add-ons
@@ -197,7 +233,7 @@ These are optional and absent from the base setup and extra manifests.
 
 | Tool | When it helps | Example |
 | --- | --- | --- |
-| [Watchexec](https://github.com/watchexec/watchexec) | Rerun lint or tests while editing. | `watchexec -e sh -- ./lint.sh` from this checkout. |
+| [Watchexec](https://github.com/watchexec/watchexec) | Rerun lint or tests while editing. | `watchexec -- mise run lint` from this checkout. |
 | [xh](https://github.com/ducaale/xh) | Send an HTTP request with readable headers and JSON during API development. | `xh GET http://localhost:8080/health` against a local service. |
 | [Difftastic](https://difftastic.wilfred.me.uk/git.html) | Check structural changes when reformatting makes a diff hard to scan. | `GIT_EXTERNAL_DIFF=difft git diff --ext-diff` for one comparison. |
 | [git-absorb](https://github.com/tummychow/git-absorb) | Turn staged review fixes into `fixup!` commits for the commits they belong to. | Run `git absorb` on a feature branch and review the generated commits before autosquashing. |

@@ -1,0 +1,15 @@
+# The tools the tasks in mise-tasks/ need. The tools for everyday use are in
+# home/private_dot_config/mise/config.toml, which becomes ~/.config/mise/config.toml.
+#
+#   mise trust          once per checkout, to allow this file
+#   mise tasks          list the tasks
+#   mise run install    set this machine up
+
+[tools]
+chezmoi = "latest"    # puts home/ in the home directory
+prek = "latest"       # runs the checks in .pre-commit-config.yaml
+gitleaks = "latest"   # the check for keys and tokens
+shellcheck = "latest"
+shfmt = "latest"
+ruff = "latest"       # lib/manifests.py
+bats = "latest"       # mise run test

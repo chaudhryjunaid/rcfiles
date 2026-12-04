@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#MISE description="Offer to delete old backups of replaced dotfiles"
+#MISE raw=true
+#USAGE flag "-n --dry-run" help="List what could be deleted, and delete nothing"
+#USAGE flag "-y --yes" help="Delete without asking"
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+
+# Left by dotfiles:install when a file was in the way.
+if [ -d "$HOME/.rcfiles-backup" ]; then
+    mapfile -t old < <(find "$HOME/.rcfiles-backup" -mindepth 1 -maxdepth 1 -type d -mtime +30 | sort)
+    if [ "${#old[@]}" -gt 0 ]; then
+        offer "${#old[@]} backup folder(s) older than 30 days in ~/.rcfiles-backup" \
+            "$(size "${old[@]}")" rm -rf -- "${old[@]}"
+    fi
+fi

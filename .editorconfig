@@ -1,6 +1,6 @@
 # This checkout's own conventions (the dotfiles under home/ follow
-# home/.editorconfig, the one linked to ~/.editorconfig). lint.sh's shfmt
-# check uses the same indentation.
+# home/dot_editorconfig, the one linked to ~/.editorconfig). `mise run lint`'s
+# shfmt check uses the same indentation.
 root = true
 
 [*]
@@ -12,7 +12,7 @@ indent_style = space
 indent_size = 4
 
 # The scripts (some have no extension).
-[{*.sh,*.bash,*.bats,gogh,hooks/*}]
+[{*.sh,*.bash,*.bats,mise-tasks/**}]
 indent_size = 4
 switch_case_indent = true
 

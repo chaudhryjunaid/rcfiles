@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+#MISE description="Check that the tmux, Ghostty and kitty configs load"
+
+# Run by prek (.pre-commit-config.yaml) when one of those configs changes. A
+# check whose program isn't installed is skipped.
+
+set -uo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+cd "$ROOT" || exit 1
+
+status=0
+fail() {
+    echo "    FAIL: $*" >&2
+    status=1
+}
+config=$PWD/home/private_dot_config
+
+if has tmux; then
+    # Parse only (-n); a throwaway server that exits right after.
+    tmux -L "lint-$$" -f /dev/null start-server \; source-file -n "$config/tmux/tmux.conf" </dev/null || status=1
+else
+    echo "    skip: tmux not installed"
+fi
+if has ghostty; then
+    # Themes are looked up in this checkout's themes/, so one that's only
+    # installed locally (and missing on a fresh machine) fails here. Output
+    # goes through a pipe: the snap's ghostty truncates a file on stdout,
+    # wiping what was logged before it.
+    if ! out=$(XDG_CONFIG_HOME="$config" \
+        ghostty +validate-config --config-file="$config/ghostty/config.ghostty" 2>&1 </dev/null); then
+        echo "$out" >&2
+        fail "home/private_dot_config/ghostty/config.ghostty"
+    fi
+else
+    echo "    skip: ghostty not installed"
+fi
+if has kitty; then
+    # kitty only logs bad lines (and raises on bad values), so any output fails.
+    out=$(kitty +runpy 'import sys; from kitty.config import load_config; load_config(sys.argv[-1])' \
+        "$config/kitty/kitty.conf" </dev/null 2>&1) || true
+    if [ -n "$out" ]; then
+        echo "$out" >&2
+        fail "home/private_dot_config/kitty/kitty.conf"
+    fi
+else
+    echo "    skip: kitty not installed"
+fi
+exit "$status"

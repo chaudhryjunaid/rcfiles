@@ -1,0 +1,28 @@
+# Git repositories chezmoi clones into the home directory: the zsh plugin
+# manager, the prompt and the tmux plugins. `mise run plugins:install`
+# clones the missing ones and `mise run plugins:update` pulls them all; the
+# other chezmoi commands in the tasks leave them out (--exclude=externals),
+# so they never need the network.
+
+# Antidote, the zsh plugin manager (~/.zshrc loads ~/.zsh_plugins.txt with it).
+[".antidote"]
+    type = "git-repo"
+    url = "https://github.com/mattmc3/antidote.git"
+    clone.args = ["--depth=1"]
+
+# Liquidprompt, the prompt in zsh and bash: its latest release.
+[".local/share/liquidprompt"]
+    type = "git-repo"
+    url = "https://github.com/liquidprompt/liquidprompt.git"
+    clone.args = ["--depth=1", "--branch=stable"]
+
+# tmux session save and restore, loaded by ~/.config/tmux/tmux.conf.
+[".config/tmux/plugins/tmux-resurrect"]
+    type = "git-repo"
+    url = "https://github.com/tmux-plugins/tmux-resurrect.git"
+    clone.args = ["--depth=1"]
+
+[".config/tmux/plugins/tmux-continuum"]
+    type = "git-repo"
+    url = "https://github.com/tmux-plugins/tmux-continuum.git"
+    clone.args = ["--depth=1"]

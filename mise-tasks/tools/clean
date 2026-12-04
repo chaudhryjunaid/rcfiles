@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+#MISE description="Offer to delete unused mise tool versions and the Go, npm, uv and pip caches"
+#MISE raw=true
+#USAGE flag "-n --dry-run" help="List what could be deleted, and delete nothing"
+#USAGE flag "-y --yes" help="Delete without asking"
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+
+if has mise; then
+    # "mise node@26.11.1 is prunable: ..." for each unused version.
+    mapfile -t prunable < <(mise prune --dry-run 2>&1 | sed -n 's/^mise \([^ ]*@[^ ]*\) is prunable.*/\1/p')
+    if [ "${#prunable[@]}" -gt 0 ]; then
+        dirs=()
+        for tv in "${prunable[@]}"; do
+            dirs+=("$HOME/.local/share/mise/installs/${tv%%@*}/${tv#*@}" "$HOME/.cache/mise/${tv%%@*}/${tv#*@}")
+        done
+        offer "unused tool versions: ${prunable[*]}" "$(size "${dirs[@]}")" mise prune --yes
+    fi
+fi
+
+if has go; then
+    offer "Go build cache ($(go env GOCACHE))" "$(size "$(go env GOCACHE)")" go clean -cache
+    # go clean, since the module cache's files are read-only.
+    offer "Go module cache ($(go env GOMODCACHE))" "$(size "$(go env GOMODCACHE)")" go clean -modcache
+fi
+if has npm; then
+    offer "npm cache (~/.npm/_cacache)" "$(size "$HOME/.npm/_cacache")" npm cache clean --force
+fi
+if has uv; then
+    offer "uv cache ($(uv cache dir 2>/dev/null))" "$(size "$(uv cache dir 2>/dev/null)")" uv cache clean
+fi
+offer "pip cache (~/.cache/pip)" "$(size "$HOME/.cache/pip")" rm -rf -- "$HOME/.cache/pip"

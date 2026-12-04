@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#MISE description="Offer to delete Docker's build cache and dangling images"
+#MISE raw=true
+#USAGE flag "-n --dry-run" help="List what could be deleted, and delete nothing"
+#USAGE flag "-y --yes" help="Delete without asking"
+
+# Volumes, and tagged images, are never touched: they can hold data.
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+
+if ! has docker || ! docker info >/dev/null 2>&1; then
+    info "docker not available"
+    exit 0
+fi
+dangling=$(docker images --filter dangling=true --quiet | wc -l)
+if [ "$dangling" -gt 0 ]; then
+    offer "$dangling dangling (untagged) image(s)" "$dangling image(s)" docker image prune --force
+fi
+build=$(docker system df --format '{{.Type}}\t{{.Reclaimable}}' | awk -F'\t' '$1 == "Build Cache" { print $2 }')
+offer "build cache (rebuilt on the next docker build)" "${build:-0}" docker builder prune --force

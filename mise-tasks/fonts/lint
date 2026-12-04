@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+#MISE description="Check that the fontconfig snippets load"
+
+# Run by prek (.pre-commit-config.yaml) when a fontconfig snippet changes.
+
+set -uo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+cd "$ROOT" || exit 1
+
+if ! has fc-match; then
+    echo "    skip: fontconfig not installed"
+    exit 0
+fi
+status=0
+# Load each snippet on its own; fontconfig reports XML and element errors on
+# stderr ("Fontconfig error: ...") but still exits 0.
+for conf in home/private_dot_config/fontconfig/conf.d/*.conf; do
+    [ -e "$conf" ] || continue
+    fcfile=$(mktemp)
+    printf '<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">\n<fontconfig><include>%s</include></fontconfig>\n' \
+        "$PWD/$conf" >"$fcfile"
+    out=$(FONTCONFIG_FILE=$fcfile fc-match sans 2>&1 >/dev/null </dev/null) || true
+    rm -f "$fcfile"
+    if [ -n "$out" ]; then
+        echo "$out" >&2
+        echo "    FAIL: $conf" >&2
+        status=1
+    fi
+done
+exit "$status"
