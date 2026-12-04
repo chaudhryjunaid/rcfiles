@@ -101,7 +101,8 @@ move through matches, and `q` to exit. `man` uses a colored pager. Run
 ### Neovim from the terminal
 
 `nvim`, `vim`, and `vi` open the configured Neovim in an interactive
-shell. The first launch fetches the plugins pinned by `vim.pack`.
+shell. The first launch fetches missing plugins with `vim.pack` and
+records the installed revisions in a machine-local lockfile.
 Tree-sitter parsers provide syntax highlighting, and Mason installs
 configured language servers for TypeScript, Python, Lua, Bash, JSON,
 YAML, and Go as needed.
@@ -155,9 +156,9 @@ Git protocol.
 
 **Turn a YAML file into a browsable tree.** Run
 `yq -o=json '.' compose.yml | jless`. Use `jq` when you want a specific
-field or a result you can feed to another command. For example, from this
-repo `jq -r '.plugins | keys[]' home/private_dot_config/nvim/nvim-pack-lock.json`
-lists the locked plugins. Jless lets you expand and collapse nested
+field or a result you can feed to another command. After the first
+Neovim launch, `jq -r '.plugins | keys[]' "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/nvim-pack-lock.json"`
+lists the installed plugins. Jless lets you expand and collapse nested
 data without dumping it all into scrollback.
 
 **Trace a failing service.** Run `lazyjournal` to browse systemd units,

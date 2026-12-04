@@ -1,0 +1,3 @@
+# Neovim's plugin lockfile is this machine's own (Neovim writes it to
+# ~/.config/nvim): a copy left in the checkout isn't linked.
+.config/nvim/nvim-pack-lock.json

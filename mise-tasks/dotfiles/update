@@ -6,7 +6,7 @@ set -euo pipefail
 # shellcheck source=lib/common.sh
 . "$(dirname "$0")/../../lib/common.sh"
 
-# --autostash: local edits (nvim-pack-lock.json after a plugin update, say)
+# --autostash: local edits (a tool added with `mise use -g`, say)
 # don't block the pull.
 flag no-pull || git -C "$ROOT" pull --ff-only --autostash
 exec "$ROOT/mise-tasks/dotfiles/install"

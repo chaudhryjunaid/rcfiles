@@ -21,7 +21,7 @@ sourceDir = {{ .chezmoi.workingTree | quote }}
 
 # ~/.zshrc and the rest are links to the files in the checkout, not copies:
 # an edit on either side is the same edit, and what tools write to their own
-# config (`mise use -g`, Neovim's plugin lockfile) shows up in `git diff`.
+# config (`mise use -g`, a Sublime Text setting) shows up in `git diff`.
 # Files that need a mode of their own (private_) or are written once
 # (create_) are copies.
 mode = "symlink"

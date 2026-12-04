@@ -66,11 +66,14 @@ example `mise run nvim:update`.
 
 ## Maintain the setup
 
+See the [recovery guide](docs/RECOVERY.md) if your shell fails to start,
+a config link breaks, or a tool stops working after an update.
+
 Run these commands from the checkout.
 
 | Command | What it does |
 | --- | --- |
-| `mise run update` | Pull changes, place the dotfiles again, and update mise tools, plugins, Tree-sitter parsers, fonts, and tldr pages. Review any Neovim lockfile changes before committing. |
+| `mise run update` | Pull changes, place the dotfiles again, and update mise tools, plugins, Tree-sitter parsers, fonts, and tldr pages. Neovim plugin updates stay local. |
 | `mise run update --no-pull --skip fonts` | Update local tools and plugins using the current checkout and fonts. |
 | `mise run doctor` | Check dotfiles, login shell, plugins, Git identity, tools, Neovim, and fonts. |
 | `mise run dotfiles:install` | Place new dotfiles after adding or moving configs under `home/`. |

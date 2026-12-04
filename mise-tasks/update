@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Update everything this repo sets up, then list what changed in the checkout"
+#MISE description="Update everything this repo sets up"
 #MISE quiet=true
 #USAGE flag "--skip <component>" var=#true help="Leave a step out: dotfiles, tools, plugins, nvim or fonts (repeatable)"
 #USAGE flag "--no-pull" help="Use the checkout as it is instead of pulling first"
@@ -8,8 +8,8 @@
 #   dotfiles  this checkout (git pull) and what it puts in the home directory
 #   tools     mise itself, the mise tools set to "latest", the tldr pages
 #   plugins   antidote and its zsh plugins, liquidprompt, the tmux plugins
-#   nvim      plugins (which rewrites nvim-pack-lock.json in this checkout)
-#             and treesitter parsers
+#   nvim      plugins (their lockfile is this machine's own) and treesitter
+#             parsers
 #   fonts     the programming fonts, when a new Nerd Fonts release is out
 # A step that fails is reported and the rest still run. System packages are
 # left to apt/dnf (and unattended-upgrades).

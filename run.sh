@@ -63,8 +63,8 @@ main() {
 
     if [ -d "$DIR/.git" ]; then
         log "Updating $DIR"
-        # --autostash: local edits (nvim-pack-lock.json after a plugin update,
-        # say) don't block the update.
+        # --autostash: local edits (a tool added with `mise use -g`, say)
+        # don't block the update.
         git -C "$DIR" pull --ff-only --autostash || warn "couldn't update $DIR; using it as is"
     elif [ -e "$DIR" ] && [ -n "$(ls -A "$DIR")" ]; then
         die "$DIR is in the way; move it or set RCFILES_DIR to clone elsewhere."

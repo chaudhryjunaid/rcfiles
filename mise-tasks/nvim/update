@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #MISE description="Update the Neovim plugins and treesitter parsers"
 
-# vim.pack rewrites nvim-pack-lock.json, which is a link into this checkout:
-# review the change, then commit it.
+# vim.pack records the revisions in ~/.config/nvim/nvim-pack-lock.json, which
+# is this machine's own (not in the checkout).
 
 set -uo pipefail
 # shellcheck source=lib/common.sh

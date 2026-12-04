@@ -21,7 +21,7 @@ MANAGED=(
     .config/lazygit/config.yml
     .config/liquidpromptrc
     .config/mise/config.toml
-    .config/nvim/init.lua .config/nvim/nvim-pack-lock.json
+    .config/nvim/init.lua
     .config/sublime-text/Packages/User/Preferences.sublime-settings
     .config/tealdeer/config.toml
     .config/tmux/tmux.conf
@@ -91,6 +91,13 @@ MANAGED=(
     mkdir -m 700 "$HOME/.config"
     setup_home
     [ "$(stat -c %a "$HOME/.config")" = 700 ]
+}
+
+@test "a Neovim lockfile left in the checkout isn't linked" {
+    echo '{"plugins":{}}' >"$(checkout_path .config/nvim/nvim-pack-lock.json)"
+    setup_home
+    [ ! -e "$HOME/.config/nvim/nvim-pack-lock.json" ]
+    [ ! -L "$HOME/.config/nvim/nvim-pack-lock.json" ]
 }
 
 @test "a dotfile removed from the checkout is removed from \$HOME" {
