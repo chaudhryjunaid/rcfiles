@@ -190,14 +190,11 @@ else
 fi
 if has nvim; then
     nvim_init=home/.config/nvim/init.lua
-    # Parse init.lua and the lockfile, without running anything.
+    # Parse init.lua without running anything. The lockfile is machine-local.
     out=$(
-        nvim --clean --headless -i NONE -l /dev/stdin "$nvim_init" home/.config/nvim/nvim-pack-lock.json 2>&1 <<'EOF'
+        nvim --clean --headless -i NONE -l /dev/stdin "$nvim_init" 2>&1 <<'EOF'
 local _, err = loadfile(arg[1])
 if err then io.stderr:write(err, "\n") os.exit(1) end
-local ok, lock = pcall(vim.json.decode, table.concat(vim.fn.readfile(arg[2]), "\n"))
-if not ok then io.stderr:write(arg[2], ": ", lock, "\n") os.exit(1) end
-assert(type(lock.plugins) == "table", "missing plugins in " .. arg[2])
 EOF
     ) || {
         echo "$out" >&2

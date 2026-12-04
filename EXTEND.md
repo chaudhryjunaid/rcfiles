@@ -20,7 +20,7 @@ Paths below use the default Linux layout. Environment overrides such as
 | Python and uv | The repo installs uv via mise. uv may manage Python runtimes, project environments, and isolated CLI environments. Inspect them with `uv python dir`, `uv tool dir`, and `uv tool dir --bin`. |
 | User executables | `~/.local/bin/` and `~/bin/` are on the interactive shell's path. `~/.local/bin/` is the usual place for standalone release binaries. |
 | Shell integrations | Antidote lives at `${ZDOTDIR:-$HOME}/.antidote` and keeps plugin checkouts in `~/.cache/antidote/` by default. Liquidprompt lives at `${XDG_DATA_HOME:-$HOME/.local/share}/liquidprompt`. |
-| Editor integrations | Neovim keeps its plugins and Mason tools under `~/.local/share/nvim/` by default. The tracked plugin revisions live in [nvim-pack-lock.json](home/.config/nvim/nvim-pack-lock.json). |
+| Editor integrations | Neovim keeps its plugins and Mason tools under `~/.local/share/nvim/` by default. `~/.config/nvim/nvim-pack-lock.json` records the installed revisions on this machine. |
 
 Use these commands to find the binary or config that is actually active.
 
@@ -53,7 +53,9 @@ To check whether a binary is distro-owned, pass its full path to
 Prefer one owner per executable unless you intentionally need a system
 and a project version, as this repo does for Neovim. Use exact versions
 for reproducible builds and shared automation. A rolling `latest` is
-convenient for personal utilities you can update and test together. For
+convenient for personal utilities you can update and test together. Mise's
+global config waits 24 hours before choosing new releases when the backend
+provides release dates. Exact pins bypass that filter. For
 manual releases, use the maintainer's repository and the asset for your
 OS and architecture, and verify its checksum or signature when upstream
 provides one. Review vendor install scripts before running them.
@@ -152,10 +154,13 @@ installs. If you intentionally use npm's global install, inspect
   reads after the shared config. Run `./setup/git-identity.sh` to set a
   name and email. Signing is optional.
 - After changing the Neovim plugin list, restart Neovim. Run
-  `:lua vim.pack.update()` to update installed plugins and review the
-  lockfile diff. To restore installed revisions from the current
-  lockfile, run `:lua vim.pack.update(nil, { target = "lockfile" })`.
-  To remove a plugin after deleting its spec, restart and call
+  `:lua vim.pack.update()` to update plugins, or use `./update.sh` to
+  update them along with the other tools. Plugin revisions stay in
+  Neovim's local lockfile. The mise cooldown covers mise tools, and
+  `vim.pack` updates from plugin repositories. On an existing machine,
+  `./link.sh` removes the old repo symlink and Neovim can rebuild the
+  lockfile from installed plugins. To remove a plugin after deleting its
+  spec, restart and call
   `:lua vim.pack.del({ "plugin-name" })`.
 
 ## Optional apps and manifests

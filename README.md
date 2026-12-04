@@ -42,7 +42,7 @@ Run these commands from the checkout.
 
 | Command | What it does |
 | --- | --- |
-| `./update.sh` | Pull changes, relink configs, and update mise tools, plugins, Tree-sitter parsers, fonts, and tldr pages. Review any Neovim lockfile changes before committing. |
+| `./update.sh` | Pull changes, relink configs, and update mise tools, plugins, Tree-sitter parsers, fonts, and tldr pages. Neovim plugin updates stay local. |
 | `./update.sh --no-pull --no-fonts` | Update local tools and plugins using the current checkout and fonts. |
 | `./doctor.sh` | Check symlinks, login shell, Git identity, tools, Neovim, and fonts. |
 | `./link.sh` | Apply new links after adding or moving configs under `home/`. |

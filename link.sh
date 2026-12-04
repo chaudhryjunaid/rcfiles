@@ -15,6 +15,7 @@ set -euo pipefail
 REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 HOME_DIR="$REPO/home"
 BACKUP_DIR="$HOME/.rcfiles-backup/$(date +%Y%m%d-%H%M%S)"
+NVIM_LOCK_SOURCE="$HOME_DIR/.config/nvim/nvim-pack-lock.json"
 
 DRY_RUN=0
 UNLINK=0
@@ -43,7 +44,7 @@ list_sources() {
     local file
     while IFS= read -r -d '' file; do
         printf '%s\t%s\n' "${file#"$HOME_DIR"/}" "$file"
-    done < <(find "$HOME_DIR" -type f -print0) | sort
+    done < <(find "$HOME_DIR" -type f ! -path "$NVIM_LOCK_SOURCE" -print0) | sort
 }
 
 linked=0 skipped=0 backed_up=0 removed=0
@@ -83,7 +84,7 @@ while IFS=$'\t' read -r rel src; do
     linked=$((linked + 1))
 done < <(list_sources)
 
-# Remove dangling links into this repo (files that were renamed or deleted).
+# Remove dangling links into this repo and the old Neovim lockfile link.
 # Looks in ~ and two levels of ~/.config (removed apps), plus every directory
 # home/ mirrors, however deep (renamed files there). sort -u: a link can turn
 # up in more than one of those.
@@ -99,14 +100,16 @@ candidate_links() {
     done < <(find "$HOME_DIR" -mindepth 1 -type d -print0)
 }
 while IFS= read -r -d '' link; do
-    [ -e "$link" ] && continue
     case "$(readlink "$link")" in
+        "$NVIM_LOCK_SOURCE") echo "prune  $link (machine-local Neovim state)" ;;
         "$REPO"/*)
+            [ -e "$link" ] && continue
             echo "prune  $link (dangling)"
-            run rm "$link"
-            removed=$((removed + 1))
             ;;
+        *) continue ;;
     esac
+    run rm "$link"
+    removed=$((removed + 1))
 done < <(candidate_links | sort -zu)
 
 if [ "$UNLINK" -eq 1 ]; then

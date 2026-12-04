@@ -4,12 +4,11 @@
 #   1. this checkout (git pull) and the links (link.sh)
 #   2. mise itself and the mise tools set to "latest" (mise upgrade)
 #   3. zsh plugins (antidote), liquidprompt, the tmux plugins
-#   4. nvim plugins (vim.pack, which rewrites nvim-pack-lock.json in this
-#      checkout) and treesitter parsers
+#   4. nvim plugins (vim.pack, with a machine-local lockfile) and treesitter parsers
 #   5. the fonts (setup/ensure-fonts.sh) and the tldr pages
 # A step that fails is reported and the rest still run. System packages are
 # left to apt/dnf (and unattended-upgrades). Ends by listing what changed in
-# this checkout (e.g. nvim-pack-lock.json) for you to review and commit.
+# this checkout for you to review.
 #
 # Usage: ./update.sh [--no-pull] [--no-fonts]
 
