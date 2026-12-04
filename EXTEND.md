@@ -1,0 +1,199 @@
+# Extending rcfiles
+
+Use this guide when adding a tool or changing where a config lives. See
+[the README](README.md) for the base install and
+[the shell guide](docs/USAGE.md) for tools already available after setup.
+
+## Where tools live
+
+Paths below use the default Linux layout. Environment overrides such as
+`XDG_DATA_HOME`, `CARGO_HOME`, and `GOBIN` can change the locations.
+
+| Component | Default location and ownership |
+| --- | --- |
+| OS packages | Typically `/usr/bin` and related system directories. apt or dnf owns Zsh, Git, Git LFS, Git Crypt, tmux, compilers, clipboard utilities, and the system Neovim. |
+| mise executable | `~/.local/bin/mise` on Ubuntu when installed by the bootstrap, or the RPM-managed executable on Fedora. Setup keeps an existing mise installation. |
+| mise runtimes and CLI tools | `~/.local/share/mise/installs/`. Node and npm, Go, Temurin Java, the interactive Neovim, and the CLI tool set are declared in [mise config](home/.config/mise/config.toml). |
+| mise shims and cache | `~/.local/share/mise/shims/` and `~/.cache/mise/`. Login files add shims for desktop applications and login sessions that skip the interactive config. Interactive Bash and Zsh activate mise directly. |
+| Rust | Rustup, when needed, installs toolchains under `~/.rustup/`. Cargo places user-installed commands in `~/.cargo/bin/` by default. |
+| Go | Mise owns the Go runtime. The shell sets `GOPATH=~/.local/share/go` and `GOMODCACHE=~/.cache/go/mod`. With `GOBIN` unset, installed commands go in `~/.local/share/go/bin/` and survive runtime upgrades. |
+| Python and uv | The repo installs uv via mise. uv may manage Python runtimes, project environments, and isolated CLI environments. Inspect them with `uv python dir`, `uv tool dir`, and `uv tool dir --bin`. |
+| User executables | `~/.local/bin/` and `~/bin/` are on the interactive shell's path. `~/.local/bin/` is the usual place for standalone release binaries. |
+| Shell integrations | Antidote lives at `${ZDOTDIR:-$HOME}/.antidote` and keeps plugin checkouts in `~/.cache/antidote/` by default. Liquidprompt lives at `${XDG_DATA_HOME:-$HOME/.local/share}/liquidprompt`. |
+| Editor integrations | Neovim keeps its plugins and Mason tools under `~/.local/share/nvim/` by default. The tracked plugin revisions live in [nvim-pack-lock.json](home/.config/nvim/nvim-pack-lock.json). |
+
+Use these commands to find the binary or config that is actually active.
+
+```bash
+type -a nvim
+mise which nvim
+mise where node
+mise config ls
+go env GOPATH GOBIN GOMODCACHE
+cargo install --list
+uv tool dir --bin
+npm prefix -g
+```
+
+If a command exists twice, `type -a` shows what your shell will pick.
+To check whether a binary is distro-owned, pass its full path to
+`rpm -qf` on Fedora or `dpkg -S` on Ubuntu.
+
+## Choose an installation source
+
+| Source | Use it when | How you keep it current |
+| --- | --- | --- |
+| apt or dnf | The tool provides a service, system library, driver, compiler, desktop integration, or a binary needed by root. Use the distro package for ordinary CLI tools too when its version meets your needs. | Update with the OS. Use a vendor's documented repository if it is the appropriate source for that vendor's package. |
+| mise | A project needs a versioned runtime, a team needs to share a CLI version, or you want the same user-space tools across machines. Start with `mise registry <tool>` to see available backends. | Declare the version in the relevant config, then use `mise install` and `mise upgrade`. |
+| Cargo | A Rust CLI is published as a binary crate and you need to build it, select features, or install a version unavailable as a packaged binary. | Run `cargo install` with the new version and remove it with `cargo uninstall`. Source builds may need a compiler, linker, or native development libraries. |
+| `go install` | Upstream publishes a Go command at a documented module path and supports installing it that way. | Re-run with the requested version. These standalone binaries can be removed from `GOBIN` or `GOPATH/bin`. |
+| uv or npm | The tool is distributed through PyPI or npm. Use uv for a standalone Python CLI. Keep project linting, builds, and tests in the project's dependencies and lockfile. | Use uv's tool commands for global Python CLIs and the project's package manager for project dependencies. |
+| Upstream GitHub release | The maintainer publishes a suitable binary but the distro or mise registry lacks the release you need. | Prefer a mise release backend for repeat installs, or record the version and asset when placing it in `~/.local/bin`. |
+
+Prefer one owner per executable unless you intentionally need a system
+and a project version, as this repo does for Neovim. Use exact versions
+for reproducible builds and shared automation. A rolling `latest` is
+convenient for personal utilities you can update and test together. For
+manual releases, use the maintainer's repository and the asset for your
+OS and architecture, and verify its checksum or signature when upstream
+provides one. Review vendor install scripts before running them.
+
+For an add-on such as xh, check `apt policy xh` on Ubuntu or
+`dnf info xh` on Fedora. If your configured repos offer the version you
+want, install with `sudo apt install xh` or `sudo dnf install xh` on the
+respective distro. The Cargo example below is another way to install xh.
+
+### Install with mise
+
+```bash
+# Try an extra tool without writing to the mise config
+mise exec watchexec -- watchexec --version
+
+# Declare a tool for the current project from its root
+mise use watchexec@latest
+
+# Make a tool part of this rcfiles checkout's default set
+mise use --global watchexec@latest
+git diff -- home/.config/mise/config.toml
+```
+
+The global config is a symlink into this repo, so `mise use --global`
+changes a tracked setting. For a machine-only global addition, put the
+following in `~/.config/mise/conf.d/personal.toml`.
+
+```toml
+[tools]
+watchexec = "latest"
+```
+
+Then run `mise install`. The repo illustrates explicit backend selection
+with `aqua:dev.yorhel.nl/ncdu` for a pinned static binary and
+`github:dalance/procs` for upstream release binaries.
+[mise configuration](https://mise.jdx.dev/configuration.html) ·
+[mise directories](https://mise.jdx.dev/directories.html)
+
+### Install a language tool
+
+Choose an example that matches where the publisher distributes the tool.
+
+```bash
+# Rust CLI from crates.io
+cargo install --locked xh
+cargo install --list
+cargo uninstall xh
+
+# Go CLI from its published module
+go install golang.org/x/tools/cmd/goimports@latest
+command -v goimports
+
+# Python CLI in an isolated environment, or run it once
+uv tool install ruff
+uv tool list
+uvx ruff --version
+
+# JavaScript CLI for this project, from its root
+npm install --save-dev prettier
+npm exec -- prettier --check .
+```
+
+Use Cargo's `--version`, a Go module's exact `@v…` tag, or a pinned PyPI
+version such as `package==X.Y.Z` when a script needs reproducibility.
+`go install module/cmd@version` builds a standalone command without
+changing the current project's `go.mod`. With Cargo, `--locked` is common
+in upstream instructions and works with older Cargo releases that need
+it to select the packaged lockfile. For a project npm dependency, commit
+`package.json` and the lockfile together and use `npm ci` for repeatable
+installs. If you intentionally use npm's global install, inspect
+`npm prefix -g` after switching Node versions.
+
+[Cargo install](https://doc.rust-lang.org/cargo/commands/cargo-install.html) ·
+[Go executable installs](https://go.dev/doc/go-get-install-deprecation) ·
+[uv tools](https://docs.astral.sh/uv/guides/tools/) ·
+[npm exec](https://docs.npmjs.com/cli/v11/commands/npm-exec)
+
+## Configuration and overrides
+
+- Put shared dotfiles under `home/`. Run `./link.sh --dry-run` to review
+  destination paths, then `./link.sh` to apply them. `./link.sh --unlink`
+  removes links belonging to this checkout.
+- Put local shell aliases, PATH additions, and SDK initialization in
+  `~/.zshrc.machine` or `~/.bashrc.machine`. Both load at the end of
+  their main config. Direct third-party installers to those files or
+  move their snippets there.
+- Put project runtime versions and non-secret environment defaults in
+  a project `mise.toml`. Use a Git-ignored `mise.local.toml` for local
+  overrides, or an approved `.envrc` for variables to load and unload on
+  directory changes. Review project configs before trusting them.
+- Add Zsh plugins to [home/.zsh_plugins.txt](home/.zsh_plugins.txt).
+  Preserve the completion setup before fzf-tab and keep syntax
+  highlighting last. Open a new Zsh session to pick up changes.
+- Keep host-specific SSH settings in `~/.ssh/config.local`. Put Git
+  identity and machine-specific overrides in `~/.gitconfig`, which Git
+  reads after the shared config. Run `./setup/git-identity.sh` to set a
+  name and email. Signing is optional.
+- After changing the Neovim plugin list, restart Neovim. Run
+  `:lua vim.pack.update()` to update installed plugins and review the
+  lockfile diff. To restore installed revisions from the current
+  lockfile, run `:lua vim.pack.update(nil, { target = "lockfile" })`.
+  To remove a plugin after deleting its spec, restart and call
+  `:lua vim.pack.del({ "plugin-name" })`.
+
+## Optional apps and manifests
+
+The [GUI manifest](gui-apps.manifest.csv) and
+[CLI manifest](cli-apps.manifest.csv) record additional apps. They omit
+stock desktop packages and tools handled by core setup or mise.
+The `install` column records where an app came from. The `ubuntu` and
+`fedora` columns identify native packages when available.
+
+```bash
+./extra-install.sh --dry-run
+./extra-install.sh --cli-only
+./manifest-diff.sh
+./manifest-update.sh --dry-run
+```
+
+The extra installer handles native packages and supported Snap and
+Flatpak entries, and lists the apps that need manual steps. The manifest
+comparison is an inventory check. Check package ownership before
+removing anything. `manifest-update.sh` adds missing entries,
+and `--prune` also drops entries absent from this machine. Review the
+CSV diff before committing so a machine-specific inventory doesn't
+accidentally remove shared entries.
+
+For fonts, `./setup/install-fonts.sh [FOLDER]` can search distro packages,
+Nerd Fonts, Google Fonts, and a local directory. The default directory
+is `~/media/fonts`. `./setup/ensure-fonts.sh --update` refreshes the
+preselected Nerd Fonts under `~/.local/share/fonts/`.
+
+## Useful add-ons
+
+These are optional and absent from the base setup and extra manifests.
+
+| Tool | When it helps | Example |
+| --- | --- | --- |
+| [Watchexec](https://github.com/watchexec/watchexec) | Rerun lint or tests while editing. | `watchexec -e sh -- ./lint.sh` from this checkout. |
+| [xh](https://github.com/ducaale/xh) | Send an HTTP request with readable headers and JSON during API development. | `xh GET http://localhost:8080/health` against a local service. |
+| [Difftastic](https://difftastic.wilfred.me.uk/git.html) | Check structural changes when reformatting makes a diff hard to scan. | `GIT_EXTERNAL_DIFF=difft git diff --ext-diff` for one comparison. |
+| [git-absorb](https://github.com/tummychow/git-absorb) | Turn staged review fixes into `fixup!` commits for the commits they belong to. | Run `git absorb` on a feature branch and review the generated commits before autosquashing. |
+| [goimports](https://pkg.go.dev/golang.org/x/tools/cmd/goimports) | Format Go code and organize its imports after moving or copying code. | `goimports -d path/to/file.go` previews the changes. |
