@@ -12,7 +12,7 @@ indent_style = space
 indent_size = 4
 
 # The scripts (some have no extension).
-[{*.sh,gogh,hooks/*}]
+[{*.sh,*.bash,*.bats,gogh,hooks/*}]
 indent_size = 4
 switch_case_indent = true
 

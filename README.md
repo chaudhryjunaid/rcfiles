@@ -48,6 +48,7 @@ Run these commands from the checkout.
 | `./link.sh` | Apply new links after adding or moving configs under `home/`. |
 | `./cleanup.sh --dry-run` | Preview cleanup candidates. Run without flags to review and confirm each item. |
 | `./lint.sh` | Validate scripts, configs, manifests, and repository hygiene. The pre-commit hook runs checks against the staged tree. |
+| `bats tests` | Run the tests. Each one works on a copy of the checkout and an empty home directory, so nothing on this machine changes. |
 
 ## Optional apps and fonts
 

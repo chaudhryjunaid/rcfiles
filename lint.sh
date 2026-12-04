@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # lint.sh — check the scripts and configs in this checkout:
-#   - shellcheck the scripts and rc files, bash -n / zsh -n the rc files
+#   - shellcheck the scripts, tests and rc files, bash -n / zsh -n the rc files
 #   - parse the git, TOML, Sublime, tmux, Ghostty, kitty and nvim configs
 #   - check the manifests' columns
 #   - repo hygiene: script modes, no symlinks or per-machine files under
@@ -25,7 +25,7 @@ has() { command -v "$1" >/dev/null 2>&1; }
 
 echo "==> shellcheck"
 if has shellcheck; then
-    shellcheck -x ./*.sh setup/*.sh hooks/* gogh || status=1
+    shellcheck -x ./*.sh setup/*.sh hooks/* gogh tests/*.bats tests/*.bash || status=1
     # The rc files source things that only exist at runtime (SC1090/1091).
     shellcheck -s bash -e SC1090,SC1091 home/.shellrc.sh home/.bashrc home/.profile || status=1
 else
@@ -38,7 +38,7 @@ echo "==> shfmt"
 # zsh files aren't checked (shfmt doesn't fully support zsh). Fix with the
 # same flags and -w instead of -d.
 if has shfmt; then
-    shfmt -d -i 4 -ci ./*.sh setup/*.sh hooks/* gogh || status=1
+    shfmt -d -i 4 -ci ./*.sh setup/*.sh hooks/* gogh tests/*.bats tests/*.bash || status=1
     shfmt -d -ln bash -i 2 -ci home/.shellrc.sh home/.bashrc || status=1
     shfmt -d -ln posix -i 2 -ci home/.profile || status=1
 else

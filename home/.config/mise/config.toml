@@ -32,6 +32,7 @@ eza = "latest"
 fd = "latest"
 jq = "latest"
 shfmt = "latest"
+bats = "latest"       # test runner: `bats tests`
 hyperfine = "latest"
 btop = "latest"
 dust = "latest"
