@@ -3,9 +3,12 @@
 #MISE quiet=true
 #USAGE arg "[file]..." help="Test files to run (default: all of tests/)"
 
+# On this machine. `mise run test:docker` runs them, after a full setup, on a
+# fresh Ubuntu and Fedora.
+
 set -euo pipefail
 # shellcheck source=lib/common.sh
-. "$(dirname "$0")/../lib/common.sh"
+. "$(dirname "$0")/../../lib/common.sh"
 cd "$ROOT"
 if [ "$#" -eq 0 ]; then set -- tests; fi
 exec bats --print-output-on-failure "$@"

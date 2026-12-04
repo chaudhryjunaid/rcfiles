@@ -1,0 +1,6 @@
+# Left out of the image build (tests/docker/Dockerfile): this machine's git
+# data and local state. The build makes a git repository of the rest, which
+# leaves out what .gitignore lists.
+.git
+.claude
+.ruff_cache

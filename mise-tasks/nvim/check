@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Check that Neovim starts cleanly with its plugins and parsers"
+#MISE description="Check that mise's Neovim is the default and starts cleanly with its plugins and parsers"
 
 set -uo pipefail
 # shellcheck source=lib/common.sh
@@ -12,6 +12,32 @@ if ! has nvim; then
     bad "nvim not found"
     checks_done
 fi
+# mise's nvim is the one every `nvim` runs, and the default editor
+# (nvim:install).
+link=/usr/local/bin/nvim
+mise_nvim=$(MISE_GLOBAL_CONFIG_FILE="$SOURCE_DIR/private_dot_config/mise/config.toml" mise which nvim 2>/dev/null || true)
+if [ -n "$mise_nvim" ] && [ "$(readlink -f "$link" 2>/dev/null)" = "$(readlink -f "$mise_nvim")" ]; then
+    ok "$link is mise's nvim ($("$link" --version | head -n1))"
+else
+    bad "$link isn't mise's nvim; run: mise run nvim:install"
+fi
+if [ "${EDITOR:-}" = nvim ] || [ "${EDITOR:-}" = "$link" ]; then
+    ok "EDITOR=$EDITOR"
+else
+    note "EDITOR is '${EDITOR:-}', not nvim (open a new shell, or log in again for the desktop session)"
+fi
+if has update-alternatives && update-alternatives --query editor >/dev/null 2>&1; then
+    system_editor=$(update-alternatives --query editor | sed -n 's/^Value: //p')
+    case "$system_editor" in
+        "$link") ok "system editor: $system_editor" ;;
+        *) bad "system editor is $system_editor; run: mise run nvim:install" ;;
+    esac
+elif grep -qs "$link" /etc/profile.d/zz-nvim-default-editor.sh; then
+    ok "system editor: nvim (/etc/profile.d/zz-nvim-default-editor.sh)"
+else
+    note "system default editor isn't mise's nvim (mise run nvim:install sets it)"
+fi
+
 # Startup errors, missing configured plugins, and parsers whose highlight
 # queries don't load (e.g. links into a deleted plugin directory). Each
 # result is one line: "<key>\t<value>".

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+#MISE description="Set up a fresh Ubuntu and Fedora in Docker from this checkout, then run doctor, lint and the tests there"
+#MISE quiet=true
+#MISE raw=true
+#USAGE flag "--shell" help="Open a shell in one distro's fresh container, with nothing set up yet, instead of running the checks"
+#USAGE flag "--fresh" help="Download the fonts again too, instead of using the ones kept from the last run"
+#USAGE arg "[distro]..." help="ubuntu or fedora (default: both, one after the other)"
+
+# Each distro is a service in tests/docker/compose.yaml, built from
+# tests/docker/Dockerfile: the distro's image, a user who can sudo, and this
+# checkout as it is now (uncommitted and new files included) in
+# ~/setup/rcfiles. Its container runs tests/docker/check.sh (run.sh, then
+# doctor, lint and the tests) and is removed afterwards, so every run sets
+# the machine up from nothing, downloading the packages and tools again. Only
+# the fonts (570 MB a distro) are kept, in a Docker volume, unless --fresh is
+# given. Nothing on this machine changes, apart from Docker's images and
+# those volumes.
+#
+# Another release of a distro:  UBUNTU_IMAGE=ubuntu:26.10 mise run test:docker ubuntu
+# To look around after a failure: mise run test:docker --shell fedora, then
+# tests/docker/check.sh in there (or its steps, one at a time).
+# To remove the images and volumes:
+#   docker compose -f tests/docker/compose.yaml down --volumes --rmi all
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+
+compose() { docker compose -f "$ROOT/tests/docker/compose.yaml" "$@"; }
+has docker || die "docker not found."
+compose version >/dev/null 2>&1 || die "docker compose not found (Docker's compose plugin)."
+docker info >/dev/null 2>&1 || die "Can't reach the Docker daemon (is it running, and are you in the docker group?)."
+
+read -ra distros <<<"${usage_distro:-}"
+if [ "${#distros[@]}" -eq 0 ]; then
+    flag shell && die "Name the distro to open a shell in: ubuntu or fedora."
+    mapfile -t distros < <(compose config --services | sort)
+fi
+
+if flag fresh; then
+    log "Removing the fonts kept from earlier runs"
+    compose down --volumes
+fi
+
+for distro in "${distros[@]}"; do
+    log "$distro"
+    start=$SECONDS
+    if flag shell; then
+        compose run --rm --build "$distro" bash || true
+    # -T and no stdin: there's no terminal in there, so nothing stops to ask.
+    elif compose run --rm --build -T "$distro" </dev/null; then
+        log "$distro passed in $(((SECONDS - start) / 60))m$(((SECONDS - start) % 60))s"
+    else
+        warn "$distro failed"
+        failed+=("$distro")
+    fi
+done
+flag shell && exit 0
+
+echo
+[ "${#failed[@]}" -eq 0 ] || die "Failed on: ${failed[*]}"
+log "Passed on: ${distros[*]}"

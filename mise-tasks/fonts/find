@@ -224,9 +224,6 @@ load() {
 }
 
 load_sources() {
-    if [ "$IS_WSL" -eq 1 ]; then
-        warn "WSL: fonts installed here only reach Linux GUI apps; the terminal's fonts live on Windows"
-    fi
     log "Listing fonts"
     if [ -n "$PKG" ]; then load packages; else info "no apt or dnf: leaving out packages"; fi
     if has curl jq unzip; then load nerd; else info "needs curl, jq and unzip: leaving out Nerd Fonts"; fi

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Check the login shell and the default editor"
+#MISE description="Check the login shell"
 
 set -uo pipefail
 # shellcheck source=lib/common.sh
@@ -12,22 +12,4 @@ case "$login_shell" in
     */zsh) ok "login shell is zsh" ;;
     *) bad "login shell is $login_shell; run: chsh -s \"\$(command -v zsh)\"" ;;
 esac
-
-section "Default editor"
-if [ "${EDITOR:-}" = nvim ] || [ "${EDITOR:-}" = /usr/bin/nvim ]; then
-    ok "EDITOR=$EDITOR"
-else
-    note "EDITOR is '${EDITOR:-}', not nvim (open a new shell, or log in again for the desktop session)"
-fi
-if has update-alternatives && update-alternatives --query editor >/dev/null 2>&1; then
-    system_editor=$(update-alternatives --query editor | sed -n 's/^Value: //p')
-    case "$system_editor" in
-        */nvim) ok "system editor: $system_editor" ;;
-        *) bad "system editor is $system_editor; run: sudo update-alternatives --set editor /usr/bin/nvim" ;;
-    esac
-elif [ -f /etc/profile.d/zz-nvim-default-editor.sh ]; then
-    ok "system editor: nvim (/etc/profile.d/zz-nvim-default-editor.sh)"
-else
-    note "system default editor isn't nvim (mise run system:install sets it)"
-fi
 checks_done

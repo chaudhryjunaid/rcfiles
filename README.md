@@ -1,9 +1,9 @@
 # rcfiles
 
-A Linux workstation setup for Ubuntu and Fedora, including WSL. It installs
-core packages and development tools, then puts the configs in `home/` into
-your home directory. Zsh is the default login shell after setup, and Bash
-shares the same aliases and tool integrations.
+A Linux workstation setup for Ubuntu and Fedora. It installs core packages
+and development tools, then puts the configs in `home/` into your home
+directory. Zsh is the default login shell after setup, and Bash shares the
+same aliases and tool integrations.
 
 - [Shell usage and examples](docs/USAGE.md)
 - [Kitty and Ghostty keyboard shortcuts](docs/terminal.md)
@@ -11,7 +11,7 @@ shares the same aliases and tool integrations.
 
 ## Install
 
-On Ubuntu 24.04+ or Fedora 44+, run the bootstrap from GitHub.
+On Ubuntu 26.04+ or Fedora 45+, run the bootstrap from GitHub.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/chaudhryjunaid/rcfiles/master/run.sh | bash
@@ -30,10 +30,11 @@ mise run install
 ```
 
 `mise run install` installs packages, places the dotfiles, clones the shell
-and tmux plugins, installs the CLI tools, turns on the pre-commit hook, and
-downloads the programming fonts, including JetBrainsMono Nerd Font, the
-default in the Kitty and Ghostty configs. On a new machine it asks once for
-your Git name and email, or takes them from `--git-name` and `--git-email`.
+and tmux plugins, installs the CLI tools, makes mise's Neovim the system's
+`nvim` and default editor, turns on the pre-commit hook, and downloads the
+programming fonts, including JetBrainsMono Nerd Font, the default in the
+Kitty and Ghostty configs. On a new machine it asks once for your Git name
+and email, or takes them from `--git-name` and `--git-email`.
 Leave a step out with `--skip`, for example `--skip system --skip fonts`.
 Files that were in the way are backed up under
 `~/.rcfiles-backup/<timestamp>/`. Keep the checkout in place so the
@@ -49,12 +50,12 @@ task shows its options.
 
 | Component | What it covers | Tasks |
 | --- | --- | --- |
-| `system` | Distro packages, login shell, system editor | `install` `check` `clean` |
+| `system` | Distro packages, login shell | `install` `check` `clean` |
 | `dotfiles` | The files in `home/`, placed by [chezmoi](https://www.chezmoi.io) | `install` `update` `check` `clean` `lint` `remove` |
 | `plugins` | Antidote, Liquidprompt, and the tmux plugins | `install` `update` `check` |
 | `tools` | The CLI tools in the mise config, and rustup | `install` `update` `check` `clean` |
 | `git` | Git identity and the pre-commit hook | `install` `check` |
-| `nvim` | Neovim plugins and Tree-sitter parsers | `update` `check` `clean` `lint` |
+| `nvim` | mise's Neovim as the system's `nvim` and default editor, its plugins and Tree-sitter parsers | `install` `update` `check` `clean` `lint` |
 | `fonts` | The programming fonts and each app's font | `install` `update` `check` `lint` `set` `find` |
 | `terminal` | The tmux, Kitty, and Ghostty configs | `lint` `themes` |
 | `apps` | The optional app manifests | `install` `diff` `update` `lint` |
@@ -80,12 +81,21 @@ Run these commands from the checkout.
 | `mise run clean --dry-run` | Preview cleanup candidates. Run without flags to review and confirm each item. |
 | `mise run lint` | Validate scripts, configs, manifests, and repository hygiene, and look for keys or tokens. The pre-commit hook runs the same checks on staged files. |
 | `mise run test` | Run the tests. Each one works on a copy of the checkout and an empty home directory, so nothing on this machine changes. |
+| `mise run test:docker` | Set up a fresh Ubuntu and a fresh Fedora in Docker from this checkout, then run `doctor`, `lint`, and the tests there. Name `ubuntu` or `fedora` to run one. |
 
 The checks are declared in [.pre-commit-config.yaml](.pre-commit-config.yaml)
 and run by [prek](https://prek.j178.dev), with
 [gitleaks](https://github.com/gitleaks/gitleaks) for secrets. The tests use
 [bats](https://bats-core.readthedocs.io). mise installs all of them from
 [mise.toml](mise.toml).
+
+`mise run test:docker` needs Docker and its Compose plugin. Each run builds
+a container from the checkout as it is now, uncommitted changes included,
+runs `run.sh` in it from the start, and removes it afterwards. Only the
+downloaded fonts are kept between runs; `--fresh` downloads them again. The
+distro releases are set in [tests/docker/compose.yaml](tests/docker/compose.yaml).
+After a failure, `mise run test:docker --shell fedora` opens a shell in a
+fresh container, where `tests/docker/check.sh` runs the same steps.
 
 ## Optional apps and fonts
 

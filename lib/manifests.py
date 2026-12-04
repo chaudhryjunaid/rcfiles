@@ -34,7 +34,7 @@ import re
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import urlparse
 
 GUI_COLUMNS = ["category", "name", "homepage", "description", "install", "ubuntu", "fedora"]
@@ -283,7 +283,7 @@ class Machine:
         # kept) still go back that far.
         try:
             done = os.stat("/var/log/installer").st_mtime
-            cutoff = datetime.fromtimestamp(done, timezone.utc).replace(tzinfo=None)
+            cutoff = datetime.fromtimestamp(done, UTC).replace(tzinfo=None)
             after_os = [p for when, p in entries if when > cutoff]
         except OSError:
             after_os = [p for _, p in entries[1:]]

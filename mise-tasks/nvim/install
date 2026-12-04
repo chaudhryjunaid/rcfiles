@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+#MISE description="Make mise's Neovim the system's nvim and the default editor"
+#MISE raw=true
+
+# After this, mise's nvim (from tools:install) is the one every `nvim` runs:
+# /usr/local/bin/nvim links to it, and that directory comes before a distro
+# package's /usr/bin/nvim on PATH for you, for root and under sudo, and
+# where mise itself isn't active. A distro's nvim can be too old for
+# init.lua, which needs 0.12 (Ubuntu 26.04 has 0.11). The link goes through
+# mise's own "latest" link, so `mise upgrade` keeps it current.
+#
+# nvim then becomes the default editor where $EDITOR isn't set (root shells,
+# visudo, programs that call /usr/bin/editor). Needs sudo. Safe to re-run.
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+has mise || die "mise not found; run.sh installs it."
+# Read from the checkout's mise config, so this works before the dotfiles
+# are in place.
+target=$(MISE_GLOBAL_CONFIG_FILE="$SOURCE_DIR/private_dot_config/mise/config.toml" mise which nvim 2>/dev/null) ||
+    die "mise's nvim isn't installed; run: mise run tools:install"
+
+link=/usr/local/bin/nvim
+if [ "$(readlink "$link" 2>/dev/null || true)" = "$target" ]; then
+    log "$link is already mise's nvim"
+elif [ -e "$link" ] && [ ! -L "$link" ]; then
+    die "$link is in the way (a file of its own, not a link); move it, then: mise run nvim:install"
+else
+    log "Linking $link to mise's nvim"
+    $SUDO ln -sfn "$target" "$link"
+fi
+
+case "$(detect_distro || true)" in
+    ubuntu)
+        # `editor`, `vi` and `vim` (Ubuntu's default editor is nano).
+        for name in editor vi vim; do
+            $SUDO update-alternatives --install "/usr/bin/$name" "$name" "$link" 100 >/dev/null
+            $SUDO update-alternatives --set "$name" "$link" >/dev/null
+        done
+        log "Default editor: nvim"
+        ;;
+    fedora)
+        # Fedora picks the default editor with a package that provides
+        # system-default-editor (nano-default-editor by default), whose
+        # /etc/profile.d script sets EDITOR in login shells; there's no
+        # neovim one, so this script, sorted after nano's, takes over from
+        # it. It leaves an EDITOR/VISUAL set to anything other than nano
+        # alone.
+        log "Setting nvim as the default editor (/etc/profile.d/zz-nvim-default-editor.sh)"
+        $SUDO tee /etc/profile.d/zz-nvim-default-editor.sh >/dev/null <<SCRIPT
+# Installed by rcfiles (mise run nvim:install): nvim as the default editor.
+# Runs after nano-default-editor.sh and overrides only nano (or nothing).
+case "\${EDITOR:-}" in
+    ""|nano|/usr/bin/nano) EDITOR=$link; export EDITOR ;;
+esac
+case "\${VISUAL:-}" in
+    ""|nano|/usr/bin/nano) VISUAL=$link; export VISUAL ;;
+esac
+SCRIPT
+        ;;
+esac

@@ -2,15 +2,16 @@
 #MISE description="Set this machine up: packages, dotfiles, plugins, tools and fonts"
 #MISE quiet=true
 #MISE raw=true
-#USAGE flag "--skip <component>" var=#true help="Leave a step out: system, dotfiles, plugins, tools, git or fonts (repeatable)"
+#USAGE flag "--skip <component>" var=#true help="Leave a step out: system, dotfiles, plugins, tools, nvim, git or fonts (repeatable)"
 #USAGE flag "--git-name <name>" help="Git user.name for a new machine, instead of being asked"
 #USAGE flag "--git-email <email>" help="Git user.email for a new machine, instead of being asked"
 
 # Runs each component's install task, in this order:
-#   system    distro packages, nvim as the system editor, zsh as login shell
+#   system    distro packages, zsh as login shell
 #   dotfiles  home/ into the home directory (chezmoi)
 #   plugins   antidote, liquidprompt and the tmux plugins
 #   tools     the CLI tools in the mise config, rustup
+#   nvim      mise's nvim as the system's nvim and the default editor
 #   git       this checkout's pre-commit hook
 #   fonts     the programming fonts
 # Every step is safe to re-run. `system` supports Ubuntu and Fedora (and
@@ -20,7 +21,7 @@ set -euo pipefail
 # shellcheck source=lib/common.sh
 . "$(dirname "$0")/../lib/common.sh"
 
-run_hooks install system dotfiles plugins tools git fonts
+run_hooks install system dotfiles plugins tools nvim git fonts
 
 cat <<'NOTE'
 

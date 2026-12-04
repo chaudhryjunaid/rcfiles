@@ -11,9 +11,9 @@ Paths below use the default Linux layout. Environment overrides such as
 
 | Component | Default location and ownership |
 | --- | --- |
-| OS packages | Typically `/usr/bin` and related system directories. apt or dnf owns Zsh, Git, Git LFS, Git Crypt, tmux, compilers, clipboard utilities, and the system Neovim. |
+| OS packages | Typically `/usr/bin` and related system directories. apt or dnf owns Zsh, Git, Git LFS, Git Crypt, tmux, compilers, and clipboard utilities. |
 | mise executable | `~/.local/bin/mise` on Ubuntu when installed by the bootstrap, or the RPM-managed executable on Fedora. Setup keeps an existing mise installation. |
-| mise runtimes and CLI tools | `~/.local/share/mise/installs/`. Node and npm, Go, Temurin Java, the interactive Neovim, and the CLI tool set are declared in [mise config](home/private_dot_config/mise/config.toml). |
+| mise runtimes and CLI tools | `~/.local/share/mise/installs/`. Node and npm, Go, Temurin Java, Neovim, and the CLI tool set are declared in [mise config](home/private_dot_config/mise/config.toml). `/usr/local/bin/nvim` links to mise's Neovim, so root, sudo, and the system's default editor use it too. |
 | mise shims and cache | `~/.local/share/mise/shims/` and `~/.cache/mise/`. Login files add shims for desktop applications and login sessions that skip the interactive config. Interactive Bash and Zsh activate mise directly. |
 | Rust | Rustup, when needed, installs toolchains under `~/.rustup/`. Cargo places user-installed commands in `~/.cargo/bin/` by default. |
 | Go | Mise owns the Go runtime. The shell sets `GOPATH=~/.local/share/go` and `GOMODCACHE=~/.cache/go/mod`. With `GOBIN` unset, installed commands go in `~/.local/share/go/bin/` and survive runtime upgrades. |
@@ -51,7 +51,7 @@ To check whether a binary is distro-owned, pass its full path to
 | Upstream GitHub release | The maintainer publishes a suitable binary but the distro or mise registry lacks the release you need. | Prefer a mise release backend for repeat installs, or record the version and asset when placing it in `~/.local/bin`. |
 
 Prefer one owner per executable unless you intentionally need a system
-and a project version, as this repo does for Neovim. Use exact versions
+and a project version. Use exact versions
 for reproducible builds and shared automation. A rolling `latest` is
 convenient for personal utilities you can update and test together. Mise's
 global config waits 24 hours before choosing new releases when the backend

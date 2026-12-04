@@ -46,12 +46,6 @@ SUDO=""
 if [ "$(id -u)" -ne 0 ]; then SUDO="sudo"; fi
 export SUDO
 
-IS_WSL=0
-if [ -n "${WSL_DISTRO_NAME:-}" ] || grep -qi microsoft /proc/version 2>/dev/null; then
-    IS_WSL=1
-fi
-export IS_WSL
-
 # Print the distro to set up (ubuntu or fedora) from /etc/os-release: its ID,
 # else the first supported ID_LIKE entry (e.g. Linux Mint -> ubuntu).
 detect_distro() {

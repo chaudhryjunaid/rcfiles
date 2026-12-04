@@ -1,0 +1,39 @@
+# The machines `mise run test:docker` sets up: one service per distro, each
+# built from the Dockerfile here with that distro's image as its base. The
+# releases are the oldest the README supports; set UBUNTU_IMAGE or
+# FEDORA_IMAGE to try another.
+name: rcfiles-test
+
+x-build: &build
+  context: ../..
+  dockerfile: tests/docker/Dockerfile
+
+x-machine: &machine
+  # An init process, so Ctrl-C stops the run and nothing is left behind.
+  init: true
+
+services:
+  ubuntu:
+    <<: *machine
+    build:
+      <<: *build
+      args:
+        BASE: ${UBUNTU_IMAGE:-ubuntu:26.04}
+    volumes:
+      - ubuntu-fonts:/home/tester/.local/share/fonts
+  fedora:
+    <<: *machine
+    build:
+      <<: *build
+      args:
+        BASE: ${FEDORA_IMAGE:-fedora:45}
+    volumes:
+      - fedora-fonts:/home/tester/.local/share/fonts
+
+# The ten Nerd Fonts are 570 MB for each distro, so they're kept from one run
+# to the next: fonts:install downloads them the first time, and after that
+# only when a new Nerd Fonts release is out. `mise run test:docker --fresh`
+# starts without them.
+volumes:
+  ubuntu-fonts:
+  fedora-fonts:
