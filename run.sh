@@ -2,9 +2,9 @@
 
 # run.sh — set up a machine straight from GitHub: install git and mise if
 # they're missing, clone this repo (or update the clone), then run
-# `mise run install` in it: packages, dotfiles, plugins, tools and fonts. A
-# machine's own font pick (mise run fonts:set) is kept outside the clone and
-# left alone. Safe to re-run.
+# `mise run install` in it: packages, dotfiles, plugins, tools, the default
+# editor and fonts. A machine's own font pick (mise run fonts:set) is kept
+# outside the clone and left alone. Safe to re-run.
 #
 # The clone goes to $RCFILES_DIR (default ~/setup/rcfiles) and has to stay
 # there: the dotfiles in $HOME are links into it.

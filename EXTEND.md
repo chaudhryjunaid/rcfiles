@@ -14,6 +14,7 @@ Paths below use the default Linux layout. Environment overrides such as
 | OS packages | Typically `/usr/bin` and related system directories. apt or dnf owns Zsh, Git, Git LFS, Git Crypt, tmux, compilers, and clipboard utilities. |
 | mise executable | `~/.local/bin/mise` on Ubuntu when installed by the bootstrap, or the RPM-managed executable on Fedora. Setup keeps an existing mise installation. |
 | mise runtimes and CLI tools | `~/.local/share/mise/installs/`. Node and npm, Go, Temurin Java, Neovim, and the CLI tool set are declared in [mise config](home/private_dot_config/mise/config.toml). `/usr/local/bin/nvim` links to mise's Neovim, so root, sudo, and the system's default editor use it too. |
+| Default editor | `EDITOR` and `VISUAL` are `nvim`, set for shells in [the shared shell config](home/dot_shellrc.sh) and for the desktop session in `~/.config/environment.d/50-editor.conf`. For root and programs that ask the system instead, `mise run nvim:install` points Ubuntu's `editor`, `vi`, and `vim` alternatives at `/usr/local/bin/nvim`, and on Fedora writes `/etc/profile.d/zz-nvim-default-editor.sh`. |
 | mise shims and cache | `~/.local/share/mise/shims/` and `~/.cache/mise/`. Login files add shims for desktop applications and login sessions that skip the interactive config. Interactive Bash and Zsh activate mise directly. |
 | Rust | Rustup, when needed, installs toolchains under `~/.rustup/`. Cargo places user-installed commands in `~/.cargo/bin/` by default. |
 | Go | Mise owns the Go runtime. The shell sets `GOPATH=~/.local/share/go` and `GOMODCACHE=~/.cache/go/mod`. With `GOBIN` unset, installed commands go in `~/.local/share/go/bin/` and survive runtime upgrades. |
@@ -185,7 +186,8 @@ it is a task. `mise-tasks/foo/check` runs as `mise run foo:check`.
 #!/usr/bin/env bash
 #MISE description="Check that foo is set up"
 #MISE quiet=true
-set -euo pipefail
+set -uo pipefail
+# shellcheck source=lib/common.sh
 . "$(dirname "$0")/../../lib/common.sh"
 no_options "$@"
 
@@ -197,12 +199,28 @@ checks_done
 Name the file after what it does: `install`, `update`, `check`, `clean`,
 or `lint`. Then add the component to the list in the command that runs
 them all (`mise-tasks/install`, `update`, `doctor`, or `clean`), which
-also sets the order. A `lint` task is listed in
-[.pre-commit-config.yaml](.pre-commit-config.yaml) with the files it
-applies to. Declare options with `#USAGE` lines, as
+also sets the order, and to that command's `--skip` help. A `lint` task
+is listed in [.pre-commit-config.yaml](.pre-commit-config.yaml) with the
+files it applies to. Declare options with `#USAGE` lines, as
 [mise-tasks/clean](mise-tasks/clean) does, and read them with `flag`.
 [lib/common.sh](lib/common.sh) has the helpers for output, checks, and
-cleanup prompts.
+cleanup prompts. A check task leaves `-e` out of `set`, so one failed
+probe doesn't end the remaining checks.
+
+A task that needs root runs the command through `$SUDO`, and one that
+differs by distro branches on `detect_distro`, as
+[mise-tasks/nvim/install](mise-tasks/nvim/install) does.
+
+### Test a change
+
+`mise run test` runs the [bats](https://bats-core.readthedocs.io) files in
+`tests/`. Each test works on a copy of the checkout and an empty home
+directory, set up by [tests/test_helper.bash](tests/test_helper.bash).
+Add a task that takes options to that file's `COMMANDS` list, which the
+`--help` and unknown-option tests read. Those tests can't cover a task
+that installs packages or uses sudo. `mise run test:docker` does, by
+running the whole setup on a fresh Ubuntu and a fresh Fedora in Docker.
+[The README](README.md#maintain-the-setup) describes both commands.
 
 ## Optional apps and manifests
 

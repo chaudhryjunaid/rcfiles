@@ -27,7 +27,8 @@ If syntax checks pass, look at the first error from a normal startup. Check
 `~/.bashrc.machine` or `~/.zshrc.machine` for recent local changes, and run
 `mise run doctor` from the checkout to check links and dependencies. A clean
 shell skips mise activation, so the available commands can differ from a
-normal session. See [tool locations](../EXTEND.md#where-tools-live).
+normal session. `nvim` is still there, through `/usr/local/bin/nvim`, to
+edit the file that fails. See [tool locations](../EXTEND.md#where-tools-live).
 
 ## A dotfile was replaced or a link broke
 
@@ -83,6 +84,13 @@ can select a different version from the global config. If mise lists the
 requested version as missing, run `mise install` there. If `mise which`
 finds the intended executable but `type -a` shows another one first, open a
 normal interactive shell and check PATH additions in the `.machine` file.
+
+For Neovim, `type -a nvim` lists mise's copy first, then
+`/usr/local/bin/nvim`, a link to the same copy, then `/usr/bin/nvim` if the
+distro's package is installed. The link is what `sudo nvim`, root, and the
+system's default editor use. If one of those starts an older Neovim or
+nano, or `mise run doctor` says the link isn't mise's nvim, run
+`mise run nvim:install`. It needs sudo.
 
 ## An update broke a tool
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Set this machine up: packages, dotfiles, plugins, tools and fonts"
+#MISE description="Set this machine up: packages, dotfiles, plugins, tools, the default editor and fonts"
 #MISE quiet=true
 #MISE raw=true
 #USAGE flag "--skip <component>" var=#true help="Leave a step out: system, dotfiles, plugins, tools, nvim, git or fonts (repeatable)"
@@ -14,8 +14,10 @@
 #   nvim      mise's nvim as the system's nvim and the default editor
 #   git       this checkout's pre-commit hook
 #   fonts     the programming fonts
-# Every step is safe to re-run. `system` supports Ubuntu and Fedora (and
-# their derivatives); with --skip system the rest works on any system.
+# Every step is safe to re-run. `system` and `nvim` need sudo. `system`
+# supports Ubuntu and Fedora (and their derivatives); with --skip system the
+# rest works on any system, though only on those two does `nvim` also set
+# the default editor.
 
 set -euo pipefail
 # shellcheck source=lib/common.sh

@@ -35,11 +35,14 @@ and tmux plugins, installs the CLI tools, makes mise's Neovim the system's
 programming fonts, including JetBrainsMono Nerd Font, the default in the
 Kitty and Ghostty configs. On a new machine it asks once for your Git name
 and email, or takes them from `--git-name` and `--git-email`.
+The `system` and `nvim` steps use sudo. The others change only your home
+directory and the checkout.
 Leave a step out with `--skip`, for example `--skip system --skip fonts`.
 Files that were in the way are backed up under
 `~/.rcfiles-backup/<timestamp>/`. Keep the checkout in place so the
 symlinks continue to resolve. Start a new login session to pick up the
-shell change.
+shell change, then start `nvim` once: its first start installs its
+plugins, and `mise run doctor` reports them as missing until then.
 
 ## How it's organized
 
@@ -76,7 +79,7 @@ Run these commands from the checkout.
 | --- | --- |
 | `mise run update` | Pull changes, place the dotfiles again, and update mise tools, plugins, Tree-sitter parsers, fonts, and tldr pages. Neovim plugin updates stay local. |
 | `mise run update --no-pull --skip fonts` | Update local tools and plugins using the current checkout and fonts. |
-| `mise run doctor` | Check dotfiles, login shell, plugins, Git identity, tools, Neovim, and fonts. |
+| `mise run doctor` | Check dotfiles, login shell, plugins, Git identity, tools, Neovim and the default editor, and fonts. It changes nothing and names the fix for anything broken. |
 | `mise run dotfiles:install` | Place new dotfiles after adding or moving configs under `home/`. |
 | `mise run clean --dry-run` | Preview cleanup candidates. Run without flags to review and confirm each item. |
 | `mise run lint` | Validate scripts, configs, manifests, and repository hygiene, and look for keys or tokens. The pre-commit hook runs the same checks on staged files. |
@@ -89,13 +92,25 @@ and run by [prek](https://prek.j178.dev), with
 [bats](https://bats-core.readthedocs.io). mise installs all of them from
 [mise.toml](mise.toml).
 
-`mise run test:docker` needs Docker and its Compose plugin. Each run builds
-a container from the checkout as it is now, uncommitted changes included,
-runs `run.sh` in it from the start, and removes it afterwards. Only the
-downloaded fonts are kept between runs; `--fresh` downloads them again. The
-distro releases are set in [tests/docker/compose.yaml](tests/docker/compose.yaml).
-After a failure, `mise run test:docker --shell fedora` opens a shell in a
-fresh container, where `tests/docker/check.sh` runs the same steps.
+Nothing runs on GitHub, so run `mise run test:docker` before pushing a
+change to the setup tasks. It needs Docker and its Compose plugin. Each run
+builds a container from the checkout as it is now, uncommitted changes
+included, runs `run.sh` in it from the start, and removes it afterwards.
+In the container it checks that `nvim` is mise's Neovim for the user and
+for root, starts Neovim once to install its plugins, runs `doctor`,
+`lint`, and the tests, and checks that the checkout is unchanged. A run
+takes a few minutes per distro, and longer on a slow connection, because
+it downloads the packages and tools every time. Only the downloaded fonts
+are kept between runs; `--fresh` downloads them again.
+
+The distro releases are the oldest supported ones, set in
+[tests/docker/compose.yaml](tests/docker/compose.yaml). Try another with
+`UBUNTU_IMAGE` or `FEDORA_IMAGE`, for example
+`UBUNTU_IMAGE=ubuntu:26.10 mise run test:docker ubuntu`. After a failure,
+`mise run test:docker --shell fedora` opens a shell in a fresh container,
+where `tests/docker/check.sh` runs the same steps. To remove the images and
+the kept fonts, run
+`docker compose -f tests/docker/compose.yaml down --volumes --rmi all`.
 
 ## Optional apps and fonts
 

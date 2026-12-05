@@ -101,7 +101,10 @@ move through matches, and `q` to exit. `man` uses a colored pager. Run
 ### Neovim from the terminal
 
 `nvim`, `vim`, and `vi` open the configured Neovim in an interactive
-shell. The first launch fetches missing plugins with `vim.pack` and
+shell. It is mise's Neovim, and the same one runs under `sudo`, for root,
+and as the system's default editor, through `/usr/local/bin/nvim`. Root
+has its own home directory, so `sudo nvim` starts without this config.
+The first launch fetches missing plugins with `vim.pack` and
 records the installed revisions in a machine-local lockfile.
 Tree-sitter parsers provide syntax highlighting, and Mason installs
 configured language servers for TypeScript, Python, Lua, Bash, JSON,

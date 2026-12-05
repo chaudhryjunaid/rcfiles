@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 
 # check.sh — what `mise run test:docker` runs in each container, as the new
-# machine's user: the setup a new machine gets (run.sh), then what a person
-# would run after it (doctor, lint, the tests). Stops at the first failure.
-# Not for this machine: it sets a machine up.
+# machine's user: the setup a new machine gets (run.sh), a check that nvim
+# is then mise's, Neovim's first start, what a person would run after that
+# (doctor, lint, the tests), and a check that none of it changed the
+# checkout. Stops at the first failure. Not for this machine: it sets a
+# machine up.
 
 set -euo pipefail
 
