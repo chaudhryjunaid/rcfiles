@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Make mise's Neovim the system's nvim and the default editor"
+#MISE description="Make mise's Neovim the system's nvim and the default editor, and install its plugins"
 #MISE raw=true
 
 # After this, mise's nvim (from tools:install) is the one every `nvim` runs:
@@ -10,7 +10,9 @@
 # mise's own "latest" link, so `mise upgrade` keeps it current.
 #
 # nvim then becomes the default editor where $EDITOR isn't set (root shells,
-# visudo, programs that call /usr/bin/editor). Needs sudo. Safe to re-run.
+# visudo, programs that call /usr/bin/editor). Last, nvim is started once, so
+# its plugins are installed before anyone opens it. Needs sudo. Safe to
+# re-run.
 
 set -euo pipefail
 # shellcheck source=lib/common.sh
@@ -62,3 +64,15 @@ esac
 SCRIPT
         ;;
 esac
+
+# Neovim's first start: init.lua has vim.pack install the plugins that are
+# missing, so `mise run doctor` passes without nvim having been opened. It
+# needs the config (the dotfiles step) and the network. If it fails, nvim
+# installs what's still missing the next time it starts.
+if [ -e "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/init.lua" ]; then
+    log "Installing Neovim's plugins (its first start)"
+    "$link" --headless +qa </dev/null ||
+        warn "Neovim's first start failed; start nvim to see why"
+else
+    info "no Neovim config yet (mise run dotfiles:install); nvim installs its plugins when it first starts"
+fi

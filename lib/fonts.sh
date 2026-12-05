@@ -4,6 +4,10 @@
 
 FONT_DIR="$HOME/.local/share/fonts"
 
+# nerd_fonts: print the programming fonts in lib/nerd-fonts.txt, one
+# "<asset>=<family>" per line.
+nerd_fonts() { grep -vE '^[[:space:]]*(#|$)' "$ROOT/lib/nerd-fonts.txt"; }
+
 # install_nerd_font <name>: download the latest Nerd Fonts release asset
 # <name>.zip (e.g. JetBrainsMono) and unpack it as $FONT_DIR/<name>, replacing
 # what was there only once that worked. Run fc-cache afterwards.

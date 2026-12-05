@@ -11,7 +11,7 @@ Paths below use the default Linux layout. Environment overrides such as
 
 | Component | Default location and ownership |
 | --- | --- |
-| OS packages | Typically `/usr/bin` and related system directories. apt or dnf owns Zsh, Git, Git LFS, Git Crypt, tmux, compilers, and clipboard utilities. |
+| OS packages | Typically `/usr/bin` and related system directories. apt or dnf owns Zsh, Git, Git LFS, Git Crypt, tmux, compilers, and clipboard utilities. The full list is in [lib/packages.txt](lib/packages.txt). |
 | mise executable | `~/.local/bin/mise` on Ubuntu when installed by the bootstrap, or the RPM-managed executable on Fedora. Setup keeps an existing mise installation. |
 | mise runtimes and CLI tools | `~/.local/share/mise/installs/`. Node and npm, Go, Temurin Java, Neovim, and the CLI tool set are declared in [mise config](home/private_dot_config/mise/config.toml). `/usr/local/bin/nvim` links to mise's Neovim, so root, sudo, and the system's default editor use it too. |
 | Default editor | `EDITOR` and `VISUAL` are `nvim`, set for shells in [the shared shell config](home/dot_shellrc.sh) and for the desktop session in `~/.config/environment.d/50-editor.conf`. For root and programs that ask the system instead, `mise run nvim:install` points Ubuntu's `editor`, `vi`, and `vim` alternatives at `/usr/local/bin/nvim`, and on Fedora writes `/etc/profile.d/zz-nvim-default-editor.sh`. |
@@ -143,6 +143,11 @@ installs. If you intentionally use npm's global install, inspect
   alone. Run `mise run dotfiles:install --dry-run` to review the
   changes, then `mise run dotfiles:install` to apply them.
   `mise run dotfiles:remove` removes links belonging to this checkout.
+- Add a distro package to [lib/packages.txt](lib/packages.txt), with
+  `ubuntu:` or `fedora:` in front when only one distro needs it, then run
+  `mise run system:install`. Add a Nerd Font to
+  [lib/nerd-fonts.txt](lib/nerd-fonts.txt), then run
+  `mise run fonts:install`.
 - Add a plugin that is a Git checkout to
   [home/.chezmoiexternal.toml](home/.chezmoiexternal.toml), then run
   `mise run plugins:install`.
@@ -216,8 +221,8 @@ differs by distro branches on `detect_distro`, as
 `mise run test` runs the [bats](https://bats-core.readthedocs.io) files in
 `tests/`. Each test works on a copy of the checkout and an empty home
 directory, set up by [tests/test_helper.bash](tests/test_helper.bash).
-Add a task that takes options to that file's `COMMANDS` list, which the
-`--help` and unknown-option tests read. Those tests can't cover a task
+A task with `#USAGE` lines is picked up by the `--help` and unknown-option
+tests without being listed anywhere. Those tests can't cover a task
 that installs packages or uses sudo. `mise run test:docker` does, by
 running the whole setup on a fresh Ubuntu and a fresh Fedora in Docker.
 [The README](README.md#maintain-the-setup) describes both commands.

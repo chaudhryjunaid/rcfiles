@@ -61,3 +61,14 @@ Press `Ctrl+Shift+P`, release it, then press one of the keys below. Type the hin
 | `L` | Copy a visible line. |
 | `W` | Copy a visible word. |
 | `E` | Open a visible file path with the system's default opener. |
+
+## Color themes
+
+Run `mise run terminal:themes` in the Kitty or Ghostty window you want to change. It runs [Gogh](https://github.com/Gogh-Co/Gogh), which shows a menu of themes. Pass names to skip the menu, for example `mise run terminal:themes Dracula`. Run it outside tmux: Gogh tells the terminal from `TERM`, which tmux replaces.
+
+| Terminal | What Gogh writes | What to do next |
+| --- | --- | --- |
+| Kitty | `~/.config/kitty/colors.conf`, which `kitty.conf` includes. Kitty reloads at once. | The new file replaces the link into the checkout, so `mise run doctor` reports the dotfiles as out of date, and the next `mise run dotfiles:install` or `mise run update` backs the file up and restores the tracked theme. To keep the new theme, copy the file over `home/private_dot_config/kitty/colors.conf` in the checkout first, then run `mise run dotfiles:install`. |
+| Ghostty | A theme file, `~/.config/ghostty/themes/Gogh <Name>`. Nothing changes on screen yet. | Run `ghostty +list-themes`, pick the theme, press `w` to save the choice, and reload with `Ctrl+Shift+,`. The choice is saved in `~/.config/ghostty/auto/theme.ghostty`, for this machine only. |
+
+The task runs one fixed commit of Gogh, named in [mise-tasks/terminal/themes](../mise-tasks/terminal/themes).

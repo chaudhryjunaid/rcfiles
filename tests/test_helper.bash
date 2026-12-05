@@ -81,11 +81,11 @@ commit() {
 DOTFILES_DIR=home
 SAMPLE_SCRIPT=mise-tasks/update
 MANIFESTS_PY=lib/manifests.py
-# The tasks that take options, for the --help and bad-option checks.
-COMMANDS=(
-    install update doctor clean dotfiles:install fonts:set fonts:install fonts:find
-    apps:install apps:diff apps:update
-)
+# The tasks that declare options or arguments (#USAGE lines), for the --help
+# and bad-option checks: mise-tasks/fonts/set is fonts:set, and
+# mise-tasks/test/_default is test.
+mapfile -t COMMANDS < <(cd "$ROOT" && grep -rl '^#USAGE' mise-tasks |
+    sed -e 's|^mise-tasks/||' -e 's|/_default$||' -e 's|/|:|' | sort)
 # task <name> [args...]: run a mise task in the copy of the checkout.
 task() { (cd "$REPO" && mise run "$@"); }
 run_command() { task "$@"; }

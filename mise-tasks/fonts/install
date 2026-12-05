@@ -3,9 +3,9 @@
 #USAGE flag "-n --dry-run" help="Say what would be downloaded, and download nothing"
 #USAGE flag "-u --update" help="Download them all again, whatever release they came from"
 
-# Downloads and installs the programming fonts below, the Nerd Fonts builds
-# (with the icon glyphs the tmux status bar and nvim's lualine use), from the
-# latest Nerd Fonts release on GitHub. Each goes to
+# Downloads and installs the programming fonts in lib/nerd-fonts.txt, the
+# Nerd Fonts builds (with the icon glyphs the tmux status bar and nvim's
+# lualine use), from the latest Nerd Fonts release on GitHub. Each goes to
 # ~/.local/share/fonts/<Name>/. Safe to re-run:
 #   - fonts that aren't installed are downloaded
 #   - installed ones are re-downloaded only when a newer Nerd Fonts release is
@@ -20,20 +20,10 @@ set -euo pipefail
 # shellcheck source=lib/fonts.sh
 . "$ROOT/lib/fonts.sh"
 
-# Nerd Fonts release asset names (<Name>.zip), and the family each installs.
-# (fonts:check reads this list.)
-FONTS=(
-    "JetBrainsMono=JetBrainsMono Nerd Font"
-    "CascadiaCode=CaskaydiaCove Nerd Font"
-    "FiraCode=FiraCode Nerd Font"
-    "Hack=Hack Nerd Font"
-    "SourceCodePro=SauceCodePro Nerd Font"
-    "Meslo=MesloLGS Nerd Font"
-    "UbuntuMono=UbuntuMono Nerd Font"
-    "IBMPlexMono=BlexMono Nerd Font"
-    "VictorMono=VictorMono Nerd Font"
-    "CommitMono=CommitMono Nerd Font"
-)
+# Nerd Fonts release asset names (<Name>.zip), and the family each installs:
+# the lines of lib/nerd-fonts.txt.
+mapfile -t FONTS < <(nerd_fonts)
+[ "${#FONTS[@]}" -gt 0 ] || die "No fonts are listed in lib/nerd-fonts.txt."
 STAMP=.nerd-fonts-release
 
 for cmd in curl unzip fc-cache; do

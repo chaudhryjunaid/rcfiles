@@ -12,37 +12,30 @@ set -euo pipefail
 no_options "$@"
 
 if ! DISTRO=$(detect_distro); then
-    die "Only Ubuntu and Fedora are supported. Install the packages listed in mise-tasks/system/install by hand, then: mise run install --skip system"
+    die "Only Ubuntu and Fedora are supported. Install the packages listed in lib/packages.txt by hand, then: mise run install --skip system"
 fi
 
-# The packages both distros have under the same name, then each one's own.
-# (lib/manifests.py reads these three lists: what's in them isn't an "app
-# someone installed by hand".)
-PKGS=(
-    zsh git curl unzip ca-certificates fontconfig
-    git-crypt git-lfs
-    tmux
-    wl-clipboard xclip
-)
-UBUNTU_PKGS=(
-    build-essential # C compiler for nvim-treesitter parsers and cargo
-)
-FEDORA_PKGS=(
-    util-linux       # chsh, missing from minimal installs
-    diffutils        # cmp (fonts:set) and diff; not in Fedora's container image
-    gcc gcc-c++ make # C compiler for nvim-treesitter parsers and cargo
-)
+# The packages are listed in lib/packages.txt: one per line, with "ubuntu:"
+# or "fedora:" in front of one that only that distro gets.
+package_list=$(sed 's/#.*//' "$ROOT/lib/packages.txt" | awk -v distro="$DISTRO" '
+    NF == 0 { next }
+    NF == 1 && $1 !~ /^(ubuntu|fedora):/ { print $1; next }
+    NF == 2 && ($1 == "ubuntu:" || $1 == "fedora:") { if ($1 == distro ":") print $2; next }
+    { printf "lib/packages.txt, line %d: not a package: %s\n", NR, $0 > "/dev/stderr"; bad = 1 }
+    END { exit bad }') || die "Fix lib/packages.txt, then run this again."
+[ -n "$package_list" ] || die "No packages are listed in lib/packages.txt."
+mapfile -t PKGS <<<"$package_list"
 
 case "$DISTRO" in
     ubuntu)
         log "Updating apt package lists"
         $SUDO apt-get update -y
         log "Installing packages"
-        $SUDO apt-get install -y "${PKGS[@]}" "${UBUNTU_PKGS[@]}"
+        $SUDO apt-get install -y "${PKGS[@]}"
         ;;
     fedora)
         log "Installing packages" # (dnf refreshes its metadata itself)
-        $SUDO dnf install -y "${PKGS[@]}" "${FEDORA_PKGS[@]}"
+        $SUDO dnf install -y "${PKGS[@]}"
         ;;
 esac
 

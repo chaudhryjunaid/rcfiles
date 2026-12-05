@@ -11,7 +11,8 @@
 #   dotfiles  home/ into the home directory (chezmoi)
 #   plugins   antidote, liquidprompt and the tmux plugins
 #   tools     the CLI tools in the mise config, rustup
-#   nvim      mise's nvim as the system's nvim and the default editor
+#   nvim      mise's nvim as the system's nvim and the default editor; its
+#             plugins
 #   git       this checkout's pre-commit hook
 #   fonts     the programming fonts
 # Every step is safe to re-run. `system` and `nvim` need sudo. `system`

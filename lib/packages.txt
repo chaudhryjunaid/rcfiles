@@ -1,0 +1,30 @@
+# The distro packages `mise run system:install` installs, with apt or dnf.
+# The CLI tools (neovim, node, fzf, ripgrep, ...) come from mise instead:
+# home/private_dot_config/mise/config.toml.
+#
+# One package per line. "ubuntu:" or "fedora:" in front marks one that only
+# that distro gets. A "#" starts a comment.
+#
+# lib/manifests.py reads this file too: a package listed here isn't an "app
+# someone installed by hand".
+
+zsh
+git
+curl
+unzip
+ca-certificates
+fontconfig
+git-crypt
+git-lfs
+tmux
+wl-clipboard
+xclip
+
+ubuntu: build-essential # C compiler for nvim-treesitter parsers and cargo
+
+fedora: util-linux # chsh, missing from minimal installs
+fedora: diffutils  # cmp (fonts:set) and diff; not in Fedora's container image
+# C compiler for nvim-treesitter parsers and cargo
+fedora: gcc
+fedora: gcc-c++
+fedora: make

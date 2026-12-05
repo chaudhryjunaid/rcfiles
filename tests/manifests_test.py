@@ -146,6 +146,15 @@ class Files(unittest.TestCase):
                 with open(path, encoding="utf-8") as a, open(out, encoding="utf-8") as b:
                     self.assertEqual(a.read(), b.read(), name)
 
+    def test_the_package_list_is_read_per_distro(self):
+        path = os.path.join(CHECKOUT, "lib", "packages.txt")
+        ubuntu = manifests.read_packages(path, "ubuntu")
+        fedora = manifests.read_packages(path, "fedora")
+        self.assertIn("zsh", ubuntu & fedora)
+        self.assertIn("build-essential", ubuntu - fedora)
+        self.assertIn("gcc", fedora - ubuntu)
+        self.assertFalse({p for p in ubuntu | fedora if ":" in p or "#" in p})
+
 
 if __name__ == "__main__":
     unittest.main(argv=[sys.argv[0]])

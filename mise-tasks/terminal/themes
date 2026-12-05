@@ -3,14 +3,33 @@
 #MISE raw=true
 #USAGE arg "[theme]..." help="Theme names, e.g. Dracula (default: Gogh's menu)"
 
-# Fetches and runs the Gogh installer from Gogh-Co/Gogh@master, so there is
-# a single source of truth for the install logic.
+# Fetches and runs the Gogh installer (https://github.com/Gogh-Co/Gogh), so
+# there is a single source of truth for the install logic. All of it comes
+# from the one commit of Gogh named below, not from whatever its master
+# branch holds that day: gogh.sh, and through BASE_URL the apply-colors.sh
+# and theme files that gogh.sh downloads in turn.
+#
+# To move to a newer Gogh, read what changed since this commit, then put the
+# new one here:
+#   git ls-remote https://github.com/Gogh-Co/Gogh.git refs/heads/master
 
 set -euo pipefail
 
-GOGH_URL="https://raw.githubusercontent.com/Gogh-Co/Gogh/master/gogh.sh"
-GOGH_SCRIPT="$(curl -fsSL "$GOGH_URL")" || {
-    echo "gogh: failed to download $GOGH_URL" >&2
+# mise takes an option it doesn't know for a theme name: refuse it here,
+# before anything is downloaded.
+for theme in "$@"; do
+    case "$theme" in
+        -*)
+            echo "Unknown option: $theme (give theme names, e.g. Dracula)" >&2
+            exit 2
+            ;;
+    esac
+done
+
+GOGH_COMMIT=6dc4b087dd7e11e7cd3768a5ba68f5b909817c36 # master on 2026-12-05
+export BASE_URL="https://raw.githubusercontent.com/Gogh-Co/Gogh/$GOGH_COMMIT"
+GOGH_SCRIPT="$(curl -fsSL "$BASE_URL/gogh.sh")" || {
+    echo "gogh: failed to download $BASE_URL/gogh.sh" >&2
     exit 1
 }
 exec bash -c "$GOGH_SCRIPT" -- "$@"

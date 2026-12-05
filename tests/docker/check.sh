@@ -2,10 +2,9 @@
 
 # check.sh — what `mise run test:docker` runs in each container, as the new
 # machine's user: the setup a new machine gets (run.sh), a check that nvim
-# is then mise's, Neovim's first start, what a person would run after that
-# (doctor, lint, the tests), and a check that none of it changed the
-# checkout. Stops at the first failure. Not for this machine: it sets a
-# machine up.
+# is then mise's, what a person would run after that (doctor, lint, the
+# tests), and a check that none of it changed the checkout. Stops at the
+# first failure. Not for this machine: it sets a machine up.
 
 set -euo pipefail
 
@@ -30,7 +29,7 @@ session() { "$login_shell" -lc "$*"; }
 git config --global user.name "Test Person"
 git config --global user.email person@example.com
 
-# Before anything runs nvim: it has to be mise's, not the distro's older one.
+# nvim has to be mise's, not the distro's older one.
 # For this user `nvim` is mise's shim or the link below, and for root, the
 # link.
 step "nvim is mise's nvim"
@@ -47,9 +46,7 @@ roots=$(sudo sh -c 'command -v nvim')
 }
 echo "    $("$link" --version | head -n1), for this user and for root"
 
-step "Neovim's first start, which installs its plugins"
-session nvim --headless +qa
-
+# Straight after setup, with nvim never opened: setup installed its plugins.
 step "mise run doctor"
 session mise run doctor
 

@@ -11,7 +11,10 @@ The repo is public: no keys, tokens, real hostnames, or personal details.
 - `mise-tasks/<component>/<verb>` are mise file tasks, run as
   `mise run <component>:<verb>`. `mise-tasks/install`, `update`, `doctor`
   and `clean` run that verb for each component they list.
-- `lib/common.sh` has the helpers every task sources.
+- `lib/common.sh` has the helpers every task sources. `lib/packages.txt`
+  lists the distro packages and `lib/nerd-fonts.txt` the fonts. A list that
+  two scripts need goes in a data file like these, not in one script's
+  source for the other to parse.
 - `home/` is chezmoi's source directory (`.chezmoiroot`), in symlink mode:
   `~/.zshrc` is a link to `home/dot_zshrc`. An edit under `home/` is live
   on this machine at once.
@@ -25,6 +28,9 @@ The repo is public: no keys, tokens, real hostnames, or personal details.
 - Use what mise, chezmoi and prek already do before writing a script.
 - A task is bash with `#MISE` and `#USAGE` headers. Read options with
   `flag <name>`. A task without options starts with `no_options "$@"`.
+  mise passes an unknown option through to a task with a `[name]...`
+  argument: give the argument `choices`, or refuse a leading `-` in the
+  task.
 - Use `$SUDO` for root, `detect_distro` for Ubuntu or Fedora differences,
   and `log`, `info`, `warn`, `die` for output.
 - A check task uses `set -uo pipefail` (no `-e`), reports with `ok`, `note`

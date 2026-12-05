@@ -1,0 +1,18 @@
+# The programming fonts `mise run fonts:install` downloads and
+# `mise run fonts:check` looks for. One per line:
+#   <asset>=<family>
+# <asset> is the Nerd Fonts release asset (<asset>.zip in
+# https://github.com/ryanoasis/nerd-fonts/releases/latest) and the folder it
+# goes to in ~/.local/share/fonts. <family> is the family it installs, as
+# fc-list prints it.
+
+JetBrainsMono=JetBrainsMono Nerd Font
+CascadiaCode=CaskaydiaCove Nerd Font
+FiraCode=FiraCode Nerd Font
+Hack=Hack Nerd Font
+SourceCodePro=SauceCodePro Nerd Font
+Meslo=MesloLGS Nerd Font
+UbuntuMono=UbuntuMono Nerd Font
+IBMPlexMono=BlexMono Nerd Font
+VictorMono=VictorMono Nerd Font
+CommitMono=CommitMono Nerd Font

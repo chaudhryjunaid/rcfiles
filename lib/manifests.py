@@ -133,6 +133,25 @@ def metainfo(root, app_id):
     return "", ""
 
 
+def read_packages(path, distro):
+    """The packages lib/packages.txt lists for a distro. A line is a package
+    for both distros, or "ubuntu: <package>" / "fedora: <package>" for one;
+    "#" starts a comment."""
+    pkgs = set()
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return pkgs
+    for line in lines:
+        words = line.split("#")[0].split()
+        if len(words) == 1:
+            pkgs.add(words[0])
+        elif len(words) == 2 and words[0] == f"{distro}:":
+            pkgs.add(words[1])
+    return pkgs
+
+
 class Machine:
     """What's installed here."""
 
@@ -390,21 +409,8 @@ class Machine:
         return deps
 
     def setup_packages(self):
-        """Packages mise-tasks/system/install installs: its PKGS=( ... ) array
-        and this distro's (UBUNTU_PKGS, FEDORA_PKGS)."""
-        pkgs = set(SETUP_EXTRA)
-        try:
-            with open(f"{self.repo}/mise-tasks/system/install", encoding="utf-8") as f:
-                text = f.read()
-        except OSError:
-            return pkgs
-        wanted = {"PKGS", f"{self.distro.upper()}_PKGS"}
-        # Up to the line that's just ")": a comment in the list may hold one.
-        for name, body in re.findall(r"^\s*([A-Z_]*PKGS)=\((.*?)^\s*\)\s*$", text, re.MULTILINE | re.DOTALL):
-            if name in wanted:
-                for line in body.splitlines():
-                    pkgs.update(line.split("#")[0].split())
-        return pkgs
+        """Packages mise-tasks/system/install installs on this distro."""
+        return SETUP_EXTRA | read_packages(f"{self.repo}/lib/packages.txt", self.distro)
 
     def snap_info(self, name):
         """(homepage, summary) of an installed snap."""

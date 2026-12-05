@@ -4,7 +4,9 @@
 #MISE raw=true
 #USAGE flag "--shell" help="Open a shell in one distro's fresh container, with nothing set up yet, instead of running the checks"
 #USAGE flag "--fresh" help="Download the fonts again too, instead of using the ones kept from the last run"
-#USAGE arg "[distro]..." help="ubuntu or fedora (default: both, one after the other)"
+#USAGE arg "[distro]..." help="ubuntu or fedora (default: both, one after the other)" {
+#USAGE   choices "ubuntu" "fedora"
+#USAGE }
 
 # Each distro is a service in tests/docker/compose.yaml, built from
 # tests/docker/Dockerfile: the distro's image, a user who can sudo, and this

@@ -6,7 +6,7 @@ directory. Zsh is the default login shell after setup, and Bash shares the
 same aliases and tool integrations.
 
 - [Shell usage and examples](docs/USAGE.md)
-- [Kitty and Ghostty keyboard shortcuts](docs/terminal.md)
+- [Kitty and Ghostty keyboard shortcuts and color themes](docs/terminal.md)
 - [Tool locations, package sources, and optional add-ons](EXTEND.md)
 
 ## Install
@@ -31,18 +31,17 @@ mise run install
 
 `mise run install` installs packages, places the dotfiles, clones the shell
 and tmux plugins, installs the CLI tools, makes mise's Neovim the system's
-`nvim` and default editor, turns on the pre-commit hook, and downloads the
-programming fonts, including JetBrainsMono Nerd Font, the default in the
-Kitty and Ghostty configs. On a new machine it asks once for your Git name
-and email, or takes them from `--git-name` and `--git-email`.
-The `system` and `nvim` steps use sudo. The others change only your home
-directory and the checkout.
+`nvim` and default editor and installs its plugins, turns on the pre-commit
+hook, and downloads the programming fonts, including JetBrainsMono Nerd
+Font, the default in the Kitty and Ghostty configs. On a new machine it asks
+once for your Git name and email, or takes them from `--git-name` and
+`--git-email`. The `system` and `nvim` steps use sudo. The others change
+only your home directory and the checkout.
 Leave a step out with `--skip`, for example `--skip system --skip fonts`.
 Files that were in the way are backed up under
 `~/.rcfiles-backup/<timestamp>/`. Keep the checkout in place so the
 symlinks continue to resolve. Start a new login session to pick up the
-shell change, then start `nvim` once: its first start installs its
-plugins, and `mise run doctor` reports them as missing until then.
+shell change.
 
 ## How it's organized
 
@@ -97,11 +96,11 @@ change to the setup tasks. It needs Docker and its Compose plugin. Each run
 builds a container from the checkout as it is now, uncommitted changes
 included, runs `run.sh` in it from the start, and removes it afterwards.
 In the container it checks that `nvim` is mise's Neovim for the user and
-for root, starts Neovim once to install its plugins, runs `doctor`,
-`lint`, and the tests, and checks that the checkout is unchanged. A run
-takes a few minutes per distro, and longer on a slow connection, because
-it downloads the packages and tools every time. Only the downloaded fonts
-are kept between runs; `--fresh` downloads them again.
+for root, runs `doctor`, `lint`, and the tests, and checks that the
+checkout is unchanged. A run takes a few minutes per distro, and longer on
+a slow connection, because it downloads the packages and tools every time.
+Only the downloaded fonts are kept between runs; `--fresh` downloads them
+again.
 
 The distro releases are the oldest supported ones, set in
 [tests/docker/compose.yaml](tests/docker/compose.yaml). Try another with
@@ -136,3 +135,12 @@ side is the same edit. Put machine-only shell changes in
 `~/.zshrc.machine` or `~/.bashrc.machine`, real SSH hosts in
 `~/.ssh/config.local`, and Git identity in `~/.gitconfig`. See
 [where to put extensions and overrides](EXTEND.md#configuration-and-overrides).
+
+The distro packages setup installs are listed in
+[lib/packages.txt](lib/packages.txt), the programming fonts in
+[lib/nerd-fonts.txt](lib/nerd-fonts.txt), and the CLI tools in the
+[mise config](home/private_dot_config/mise/config.toml).
+
+## License
+
+[MIT](LICENSE)
