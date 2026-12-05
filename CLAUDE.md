@@ -69,3 +69,8 @@ maintenance), `EXTEND.md` (tool locations, adding tools and components),
 `docs/USAGE.md` (shell, Neovim, Git, tmux keys), `docs/RECOVERY.md`,
 `docs/terminal.md` (Kitty and Ghostty shortcuts), and each task's
 `#MISE description` and header comment.
+
+`docs/COMMANDS.md` is generated from the task files. After adding a task
+or changing a description or `#USAGE` line, run
+`mise generate task-docs --inject --output docs/COMMANDS.md`. Don't edit
+the part between its markers by hand.

@@ -210,7 +210,10 @@ files it applies to. Declare options with `#USAGE` lines, as
 [mise-tasks/clean](mise-tasks/clean) does, and read them with `flag`.
 [lib/common.sh](lib/common.sh) has the helpers for output, checks, and
 cleanup prompts. A check task leaves `-e` out of `set`, so one failed
-probe doesn't end the remaining checks.
+probe doesn't end the remaining checks. After adding a task or changing
+its description or options, generate the
+[command reference](docs/COMMANDS.md) again with
+`mise generate task-docs --inject --output docs/COMMANDS.md`.
 
 A task that needs root runs the command through `$SUDO`, and one that
 differs by distro branches on `detect_distro`, as

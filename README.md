@@ -5,6 +5,7 @@ and development tools, then puts the configs in `home/` into your home
 directory. Zsh is the default login shell after setup, and Bash shares the
 same aliases and tool integrations.
 
+- [Every command and its options](docs/COMMANDS.md)
 - [Shell usage and examples](docs/USAGE.md)
 - [Kitty and Ghostty keyboard shortcuts and color themes](docs/terminal.md)
 - [Tool locations, package sources, and optional add-ons](EXTEND.md)
@@ -48,7 +49,8 @@ shell change.
 Everything runs as a [mise task](https://mise.jdx.dev/tasks/). Each
 directory in `mise-tasks/` is a component, and the files in it are what
 that component can do. `mise tasks` lists them all, and `--help` on any
-task shows its options.
+task shows its options. The [command reference](docs/COMMANDS.md) has
+every task and its options on one page.
 
 | Component | What it covers | Tasks |
 | --- | --- | --- |
