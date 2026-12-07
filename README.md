@@ -19,7 +19,7 @@ curl -fsSL https://raw.githubusercontent.com/chaudhryjunaid/rcfiles/master/run.s
 ```
 
 The bootstrap installs [mise](https://mise.jdx.dev), clones or updates the
-checkout at `~/setup/rcfiles`, and runs `mise run install` there. Set
+checkout at `~/rcfiles`, and runs `mise run install` there. Set
 `RCFILES_DIR` in the environment of `bash` to choose another location.
 
 From an existing checkout, with mise installed, run these commands.

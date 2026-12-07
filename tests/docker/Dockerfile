@@ -1,5 +1,5 @@
 # A new machine for `mise run test:docker`: a distro as its installer leaves
-# it, a user who can sudo, and this checkout in ~/setup/rcfiles, where run.sh
+# it, a user who can sudo, and this checkout in ~/rcfiles, where run.sh
 # would have cloned it. Nothing of the setup itself is in the image: the
 # container runs it (tests/docker/check.sh), from the start, every time.
 # Only the downloaded fonts are kept from one run to the next.
@@ -33,6 +33,6 @@ USER tester
 # The fonts are kept between runs, in a volume (compose.yaml): made here, the
 # directory it's mounted on is the user's.
 RUN mkdir -p /home/tester/.local/share/fonts
-COPY --from=checkout --chown=tester:tester /checkout /home/tester/setup/rcfiles
-WORKDIR /home/tester/setup/rcfiles
+COPY --from=checkout --chown=tester:tester /checkout /home/tester/rcfiles
+WORKDIR /home/tester/rcfiles
 CMD ["tests/docker/check.sh"]

@@ -6,7 +6,7 @@
 # editor and fonts. A machine's own font pick (mise run fonts:set) is kept
 # outside the clone and left alone. Safe to re-run.
 #
-# The clone goes to $RCFILES_DIR (default ~/setup/rcfiles) and has to stay
+# The clone goes to $RCFILES_DIR (default ~/rcfiles) and has to stay
 # there: the dotfiles in $HOME are links into it.
 #
 # Usage: curl -fsSL https://raw.githubusercontent.com/chaudhryjunaid/rcfiles/master/run.sh | bash
@@ -15,7 +15,7 @@
 set -euo pipefail
 
 REPO_URL=https://github.com/chaudhryjunaid/rcfiles.git
-DIR=${RCFILES_DIR:-$HOME/setup/rcfiles}
+DIR=${RCFILES_DIR:-$HOME/rcfiles}
 
 log() { echo "==> $*"; }
 warn() { echo "    WARN: $*" >&2; }

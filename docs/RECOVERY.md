@@ -1,6 +1,6 @@
 # Recovering the shell setup
 
-Run the `mise run` commands from the checkout, normally `~/setup/rcfiles`.
+Run the `mise run` commands from the checkout, normally `~/rcfiles`.
 Start with the section that matches the symptom.
 
 ## The shell fails at startup

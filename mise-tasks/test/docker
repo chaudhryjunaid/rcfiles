@@ -11,7 +11,7 @@
 # Each distro is a service in tests/docker/compose.yaml, built from
 # tests/docker/Dockerfile: the distro's image, a user who can sudo, and this
 # checkout as it is now (uncommitted and new files included) in
-# ~/setup/rcfiles. Its container runs tests/docker/check.sh (run.sh, a check
+# ~/rcfiles. Its container runs tests/docker/check.sh (run.sh, a check
 # that nvim is mise's, then doctor, lint and the tests) and is removed
 # afterwards, so every run sets the machine up from nothing, downloading the
 # packages and tools again. Only the fonts (570 MB a distro) are kept, in a

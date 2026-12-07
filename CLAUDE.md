@@ -7,7 +7,7 @@ The repo is public: no keys, tokens, real hostnames, or personal details.
 ## Layout
 
 - `run.sh` is the bootstrap: it installs git and mise, clones the repo to
-  `~/setup/rcfiles`, and runs `mise run install`.
+  `~/rcfiles`, and runs `mise run install`.
 - `mise-tasks/<component>/<verb>` are mise file tasks, run as
   `mise run <component>:<verb>`. `mise-tasks/install`, `update`, `doctor`
   and `clean` run that verb for each component they list.
