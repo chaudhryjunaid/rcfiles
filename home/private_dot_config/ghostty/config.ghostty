@@ -93,5 +93,5 @@ keybind = ctrl+shift+comma=reload_config
 # This machine's font, written by the repo's `mise run fonts:set`.
 config-file = ?auto/font.ghostty
 
-# Added by Gogh: the theme picked in `ghostty +list-themes`. Keep it last.
+# Added by Gogh
 config-file = ?auto/theme.ghostty
