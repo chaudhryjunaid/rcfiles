@@ -75,6 +75,10 @@ class Rows(unittest.TestCase):
                          ("flatpak", "org.gimp.GIMP"))
         self.assertEqual(manifests.row_install(row("kitty", install="apt: kitty")), (None, ""))
 
+    def test_a_note_after_a_semicolon_is_not_part_of_the_name(self):
+        r = row("Ghostty", install="snap: ghostty --classic; on Fedora, dnf from a COPR")
+        self.assertEqual(manifests.row_install(r), ("snap", "ghostty --classic"))
+
     def test_commands_are_the_name_and_a_trailing_command_in_the_description(self):
         r = row("Claude Code", "CLI", description="Anthropic's coding agent, claude")
         self.assertEqual(manifests.row_commands(r), {"claude-code", "claudecode", "claude"})

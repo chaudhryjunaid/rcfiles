@@ -235,8 +235,10 @@ running the whole setup on a fresh Ubuntu and a fresh Fedora in Docker.
 The [GUI manifest](gui-apps.manifest.csv) and
 [CLI manifest](cli-apps.manifest.csv) record additional apps. They omit
 stock desktop packages and tools handled by core setup or mise.
-The `install` column records where an app came from. The `ubuntu` and
-`fedora` columns identify native packages when available.
+The `install` column records where an app came from. A row that
+`apps:install` installs unattended (`snap: <name> [--classic]`,
+`flatpak: <app id>`) can add a note after a `;` for the other distro.
+The `ubuntu` and `fedora` columns identify native packages when available.
 
 ```bash
 mise run apps:install --dry-run

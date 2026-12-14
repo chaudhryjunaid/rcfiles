@@ -9,9 +9,10 @@
 # fedora column (this distro's own repos) with apt or dnf, and the rows whose
 # install column is "snap: <name> [--classic]" or "flatpak: <app id>" (from
 # Flathub, added if missing) when snap or flatpak is there (flatpak also when
-# this run installs it: packages go first). The rest (a vendor repo, a .deb,
-# a GNOME extension, an installer) are listed with their install column, to
-# do by hand. Apps already installed as a snap or Flatpak are skipped.
+# this run installs it: packages go first). A note can follow the name after
+# a ";", such as how the other distro gets the app. The rest (a vendor repo,
+# a .deb, a GNOME extension, an installer) are listed with their install
+# column, to do by hand. Apps already installed as a snap or Flatpak are skipped.
 # Optional: `mise run install` doesn't run it. Safe to re-run.
 
 set -euo pipefail
@@ -69,7 +70,11 @@ present=0
 while IFS=$'\x1f' read -r name pkgs install; do
     [ -n "$name" ] || continue
     if [ -z "$pkgs" ]; then
+        # The name, without a note after a ";" ("snap: ghostty --classic;
+        # on Fedora, ...").
         what=${install#*: }
+        what=${what%%;*}
+        what=${what%"${what##*[! ]}"}
         case "$install" in
             snap:*)
                 if has snap; then

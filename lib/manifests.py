@@ -454,8 +454,9 @@ def row_packages(row):
 def row_install(row):
     """(kind, name) from a row's install column for the ones setup can
     install: ("snap", "<name> [--classic]"), ("flatpak", "<app id>"),
-    ("extension", "<uuid>"); else (None, "")."""
-    m = re.match(r"^(snap|flatpak|extension):\s*(.+)$", row.get("install", "").strip())
+    ("extension", "<uuid>"); else (None, ""). A note after a ";" (how
+    another distro gets the app) isn't part of the name."""
+    m = re.match(r"^(snap|flatpak|extension):\s*([^;]+)", row.get("install", "").strip())
     return (m.group(1), m.group(2).strip()) if m else (None, "")
 
 
