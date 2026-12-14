@@ -17,6 +17,7 @@ Writing and documents,Foliate,https://johnfactotum.github.io/foliate/,e-book rea
 Communication,Slack,https://slack.com,team chat,.deb from the homepage: slack-desktop,,
 Communication,WhatsApp Web,https://web.whatsapp.com,messaging,Chrome: Install page as app,,
 "Sync, backup and downloads",Dropbox,https://www.dropbox.com/,sync your files across computers and to the web,"apt, from linux.dropbox.com's repo: dropbox",,
+"Sync, backup and downloads",FolderSync Desktop,https://foldersync.io/desktop,"two-way sync of local folders with cloud storage and file servers (SFTP, SMB, ...)",".tar.gz from the homepage, unpacked to /opt/foldersync-desktop, with a launcher in ~/.local/share/applications",,
 "Sync, backup and downloads",Insync,http://www.insynchq.com,Google Drive and OneDrive sync client,"apt, from apt.insync.io's repo: insync",,
 System,GNOME Tweaks,https://gitlab.gnome.org/GNOME/gnome-tweaks,extra GNOME settings,apt: gnome-tweaks,gnome-tweaks,gnome-tweaks
 System,Extension Manager,https://github.com/mjakeman/extension-manager,installs the GNOME extensions below,apt: gnome-shell-extension-manager,gnome-shell-extension-manager,
