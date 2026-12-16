@@ -33,11 +33,13 @@ mise run install
 `mise run install` installs packages, places the dotfiles, clones the shell
 and tmux plugins, installs the CLI tools, makes mise's Neovim the system's
 `nvim` and default editor and installs its plugins, turns on the pre-commit
-hook, and downloads the programming fonts, including JetBrainsMono Nerd
-Font, the default in the Kitty and Ghostty configs. On a new machine it asks
+hook, downloads the programming fonts, including JetBrainsMono Nerd
+Font, the default in the Kitty and Ghostty configs, and in a GNOME session
+applies the desktop settings in
+[lib/gnome-settings.ini](lib/gnome-settings.ini). On a new machine it asks
 once for your Git name and email, or takes them from `--git-name` and
 `--git-email`. The `system` and `nvim` steps use sudo. The others change
-only your home directory and the checkout.
+only your home directory, your GNOME settings, and the checkout.
 Leave a step out with `--skip`, for example `--skip system --skip fonts`.
 Files that were in the way are backed up under
 `~/.rcfiles-backup/<timestamp>/`. Keep the checkout in place so the
@@ -62,6 +64,7 @@ every task and its options on one page.
 | `nvim` | mise's Neovim as the system's `nvim` and default editor, its plugins and Tree-sitter parsers | `install` `update` `check` `clean` `lint` |
 | `fonts` | The programming fonts and each app's font | `install` `update` `check` `lint` `set` `find` |
 | `terminal` | The tmux, Kitty, and Ghostty configs | `lint` `themes` |
+| `gnome` | The GNOME desktop settings in [lib/gnome-settings.ini](lib/gnome-settings.ini) | `install` `check` |
 | `apps` | The optional app manifests | `install` `diff` `update` `lint` |
 | `docker` | Docker's build cache | `clean` |
 
@@ -80,7 +83,7 @@ Run these commands from the checkout.
 | --- | --- |
 | `mise run update` | Pull changes, place the dotfiles again, and update mise tools, plugins, Tree-sitter parsers, fonts, and tldr pages. Neovim plugin updates stay local. |
 | `mise run update --no-pull --skip fonts` | Update local tools and plugins using the current checkout and fonts. |
-| `mise run doctor` | Check dotfiles, login shell, plugins, Git identity, tools, Neovim and the default editor, and fonts. It changes nothing and names the fix for anything broken. |
+| `mise run doctor` | Check dotfiles, login shell, plugins, Git identity, tools, Neovim and the default editor, fonts, and GNOME settings. It changes nothing and names the fix for anything broken. |
 | `mise run dotfiles:install` | Place new dotfiles after adding or moving configs under `home/`. |
 | `mise run clean --dry-run` | Preview cleanup candidates. Run without flags to review and confirm each item. |
 | `mise run lint` | Validate scripts, configs, manifests, and repository hygiene, and look for keys or tokens. The pre-commit hook runs the same checks on staged files. |
@@ -140,8 +143,9 @@ side is the same edit. Put machine-only shell changes in
 
 The distro packages setup installs are listed in
 [lib/packages.txt](lib/packages.txt), the programming fonts in
-[lib/nerd-fonts.txt](lib/nerd-fonts.txt), and the CLI tools in the
-[mise config](home/private_dot_config/mise/config.toml).
+[lib/nerd-fonts.txt](lib/nerd-fonts.txt), the CLI tools in the
+[mise config](home/private_dot_config/mise/config.toml), and the GNOME
+settings in [lib/gnome-settings.ini](lib/gnome-settings.ini).
 
 ## License
 

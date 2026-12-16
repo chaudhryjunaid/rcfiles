@@ -22,6 +22,13 @@ die() {
 }
 has() { command -v "$1" >/dev/null 2>&1; }
 
+# Is this a GNOME desktop session (Ubuntu's says ubuntu:GNOME) with dconf,
+# where GNOME settings can be read and written? Not over ssh or in a
+# container.
+in_gnome() {
+    [[ ${XDG_CURRENT_DESKTOP:-} == *GNOME* ]] && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && has dconf && has gsettings
+}
+
 # Is there a terminal to ask on? (Not `[ -t 0 ]`: a task's stdin may be a
 # pipe while the person is still at a terminal.)
 have_tty() { { : </dev/tty; } 2>/dev/null; }

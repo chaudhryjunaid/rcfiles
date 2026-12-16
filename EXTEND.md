@@ -148,6 +148,14 @@ installs. If you intentionally use npm's global install, inspect
   `mise run system:install`. Add a Nerd Font to
   [lib/nerd-fonts.txt](lib/nerd-fonts.txt), then run
   `mise run fonts:install`.
+- Add a GNOME setting to [lib/gnome-settings.ini](lib/gnome-settings.ini):
+  change it in Settings, Tweaks or an extension's preferences, find it
+  with `dconf watch /` or `dconf dump /org/gnome/`, and copy the line
+  under its path. Then run `mise run gnome:check`, which flags a key no
+  installed schema has, and `mise run gnome:install`. A setting changed
+  in the GUI later shows up in `mise run doctor` until it's copied into
+  the file or set back. Keep settings that belong to one machine, such as
+  monitor names and night-light coordinates, out of the file.
 - Add a plugin that is a Git checkout to
   [home/.chezmoiexternal.toml](home/.chezmoiexternal.toml), then run
   `mise run plugins:install`.

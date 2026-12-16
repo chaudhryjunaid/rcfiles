@@ -12,7 +12,8 @@ The repo is public: no keys, tokens, real hostnames, or personal details.
   `mise run <component>:<verb>`. `mise-tasks/install`, `update`, `doctor`
   and `clean` run that verb for each component they list.
 - `lib/common.sh` has the helpers every task sources. `lib/packages.txt`
-  lists the distro packages and `lib/nerd-fonts.txt` the fonts. A list that
+  lists the distro packages, `lib/nerd-fonts.txt` the fonts, and
+  `lib/gnome-settings.ini` the GNOME settings (dconf). A list that
   two scripts need goes in a data file like these, not in one script's
   source for the other to parse.
 - `home/` is chezmoi's source directory (`.chezmoiroot`), in symlink mode:
@@ -59,8 +60,8 @@ Everything is checked locally.
   and much longer when downloads are slow.
 
 Don't run `mise run install`, `system:install`, `nvim:install`,
-`dotfiles:install` or `update` to try a change: they change this machine,
-and some need sudo. Use the tests above, or ask.
+`dotfiles:install`, `gnome:install` or `update` to try a change: they
+change this machine, and some need sudo. Use the tests above, or ask.
 
 ## Documentation
 

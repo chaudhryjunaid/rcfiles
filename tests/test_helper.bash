@@ -27,6 +27,8 @@ setup_sandbox() {
     # Nothing from the real session's config.
     unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME ZDOTDIR
     unset GIT_CONFIG_GLOBAL GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL EMAIL
+    # Not a GNOME session, so no task writes this desktop's settings.
+    unset XDG_CURRENT_DESKTOP DBUS_SESSION_BUS_ADDRESS
     # The tools mise installed stay available under the empty $HOME.
     export MISE_DATA_DIR=${MISE_DATA_DIR:-$REAL_HOME/.local/share/mise}
     export MISE_CACHE_DIR=${MISE_CACHE_DIR:-$REAL_HOME/.cache/mise}
@@ -111,6 +113,12 @@ checkout_path() {
     path=${path/\/dot_config\//\/private_dot_config\/}
     echo "$REPO/$path"
 }
+
+# The GNOME settings file in the checkout, and the tasks that apply and
+# check it.
+GNOME_SETTINGS=lib/gnome-settings.ini
+apply_gnome() { task gnome:install; }
+check_gnome() { task gnome:check; }
 
 set_font() { task fonts:set "$@"; }
 show_fonts() { task fonts:set --show; }

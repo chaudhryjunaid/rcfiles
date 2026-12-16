@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+#MISE description="Apply the GNOME settings in lib/gnome-settings.ini (dconf)"
+
+# Writes the settings in lib/gnome-settings.ini to this user's dconf
+# database, as Settings, Tweaks or an extension's preferences would. Other
+# settings are left alone. One changed later in the GUI stays changed until
+# this runs again; `mise run gnome:check` lists those. Outside a GNOME
+# session (ssh, a container, another desktop) it does nothing.
+
+set -euo pipefail
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/../../lib/common.sh"
+no_options "$@"
+
+if ! in_gnome; then
+    info "not a GNOME session; nothing to set"
+    exit 0
+fi
+dconf load / <"$ROOT/lib/gnome-settings.ini"
+info "GNOME settings applied from lib/gnome-settings.ini"

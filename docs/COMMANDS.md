@@ -69,7 +69,7 @@ Offer to delete Docker's build cache and dangling images
 
 ## `doctor`
 
-Check that this machine is set up the way this repo expects: dotfiles, shell, plugins, git, tools, Neovim and fonts. Changes nothing. Prints ✓ (fine), ! (worth a look) or ✗ (broken, with the fix) for each check, and exits 1 if anything is broken.
+Check that this machine is set up the way this repo expects: dotfiles, shell, plugins, git, tools, Neovim, fonts and GNOME settings. Changes nothing. Prints ✓ (fine), ! (worth a look) or ✗ (broken, with the fix) for each check, and exits 1 if anything is broken.
 
 
 - **Usage:** `doctor`
@@ -196,15 +196,27 @@ Check the git identity and this checkout's pre-commit hook
 
 Turn on this checkout's pre-commit hook (prek)
 
+## `gnome:check`
+
+- **Usage:** `gnome:check`
+
+Check this machine's GNOME settings against lib/gnome-settings.ini
+
+## `gnome:install`
+
+- **Usage:** `gnome:install`
+
+Apply the GNOME settings in lib/gnome-settings.ini (dconf)
+
 ## `install`
 
-Set this machine up: packages, dotfiles, plugins, tools, the default editor and fonts
+Set this machine up: packages, dotfiles, plugins, tools, the default editor, fonts and GNOME settings
 
 
 - **Usage:** `install [FLAGS]`
 
 ### Flags
-- **`--skip <component>`** — Leave a step out: system, dotfiles, plugins, tools, nvim, git or fonts (repeatable)
+- **`--skip <component>`** — Leave a step out: system, dotfiles, plugins, tools, nvim, git, fonts or gnome (repeatable)
 - **`--git-name <name>`** — Git user.name for a new machine, instead of being asked
 - **`--git-email <email>`** — Git user.email for a new machine, instead of being asked
 

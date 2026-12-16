@@ -24,3 +24,5 @@ GNOME extensions,Just Perfection,https://gitlab.gnome.org/jrahmatzadeh/just-perf
 GNOME extensions,Places Status Indicator,https://gitlab.gnome.org/GNOME/gnome-shell-extensions,"places menu (home, bookmarks, drives) in the top bar",apt: gnome-shell-extension-places-menu,gnome-shell-extension-places-menu,gnome-shell-extension-places-menu
 GNOME extensions,Bluetooth Battery Meter,https://github.com/maniacx/Bluetooth-Battery-Meter,battery levels of Bluetooth devices in the top bar and Bluetooth menu,extension: Bluetooth-Battery-Meter@maniacx.github.com,,
 GNOME extensions,Dash to Dock,https://github.com/micheleg/dash-to-dock,"the dash as a dock, always on screen",extension: dash-to-dock@micxgx.gmail.com,,
+GNOME extensions,Caffeine,https://github.com/eonpatapon/gnome-shell-extension-caffeine,"keeps the screen on and stops auto suspend, from a top bar toggle",extension: caffeine@patapon.info,,
+GNOME extensions,AppIndicator and KStatusNotifierItem Support,https://github.com/ubuntu/gnome-shell-extension-appindicator,tray icons in the top bar (Insync and other apps that use one),extension: appindicatorsupport@rgcjonas.gmail.com,,
