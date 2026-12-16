@@ -7,15 +7,16 @@ setup() { setup_sandbox; }
 
 # Every managed file, as it's found under $HOME.
 MANAGED=(
-    .bashrc .profile .zprofile .zshrc .shellrc.sh .zsh_plugins.txt
+    .bashrc .bash_profile .profile .zprofile .zshrc .shellrc.sh .zsh_plugins.txt
     .inputrc .editorconfig
     .ssh/config
     .config/bat/config
-    .config/btop/themes/onedark.theme
+    .config/btop/btop.conf .config/btop/themes/onedark.theme
     .config/environment.d/50-editor.conf
     .config/fontconfig/conf.d/60-hide-noto-scripts.conf
     .config/ghostty/config.ghostty
     ".config/ghostty/themes/Gogh Papercolor Dark"
+    .config/gh/config.yml
     .config/git/config .config/git/ignore
     .config/kitty/kitty.conf .config/kitty/colors.conf
     .config/lazygit/config.yml
@@ -61,6 +62,15 @@ MANAGED=(
     setup_home
     grep -q antidote "$HOME/.zshrc"
     grep -rqx "my old zshrc" "$HOME/.rcfiles-backup"
+}
+
+@test "Fedora's own ~/.bash_profile is replaced, so bash login shells read ~/.profile" {
+    printf '[ -f ~/.bashrc ] && . ~/.bashrc\n' >"$HOME/.bash_profile"
+    setup_home
+    mkdir -p "$HOME/.local/bin"
+    run -0 bash -l -c 'echo ":$PATH:"' </dev/null
+    [[ $output == *":$HOME/.local/bin:"* ]]
+    grep -rqxF '[ -f ~/.bashrc ] && . ~/.bashrc' "$HOME/.rcfiles-backup"
 }
 
 @test "an edit made through \$HOME lands in the checkout" {

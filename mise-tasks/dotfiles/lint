@@ -20,10 +20,10 @@ fail() {
 # checks for scripts don't see them. They source things that only exist at
 # runtime (SC1090/1091), and indent 2 (home/dot_editorconfig). zsh files
 # aren't checked beyond their syntax: neither tool fully supports zsh.
-shellcheck -s bash -e SC1090,SC1091 home/dot_shellrc.sh home/dot_bashrc home/dot_profile || status=1
+shellcheck -s bash -e SC1090,SC1091 home/dot_shellrc.sh home/dot_bashrc home/dot_profile home/dot_bash_profile || status=1
 shfmt -d -ln bash -i 2 -ci home/dot_shellrc.sh home/dot_bashrc || status=1
-shfmt -d -ln posix -i 2 -ci home/dot_profile || status=1
-for f in home/dot_bashrc home/dot_profile home/dot_shellrc.sh; do
+shfmt -d -ln posix -i 2 -ci home/dot_profile home/dot_bash_profile || status=1
+for f in home/dot_bashrc home/dot_profile home/dot_bash_profile home/dot_shellrc.sh; do
     bash -n "$f" || status=1
 done
 if has zsh; then

@@ -1,0 +1,8 @@
+# ~/.bash_profile: read by bash login shells. Symlinked by chezmoi.
+# bash reads only the first of ~/.bash_profile, ~/.bash_login and ~/.profile,
+# and Fedora's /etc/skel has a ~/.bash_profile that reads only ~/.bashrc,
+# which leaves out ~/.local/bin and the mise shims. This one hands over to
+# ~/.profile, which sets those up and then reads ~/.bashrc.
+# shellcheck shell=sh
+
+[ -f "$HOME/.profile" ] && . "$HOME/.profile"
