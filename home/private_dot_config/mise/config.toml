@@ -9,8 +9,8 @@
 [settings]
 # Wait for new releases to age a day when the backend has release dates.
 minimum_release_age = "24h"
-# Honour .nvmrc / .node-version, so cd-ing into a repo that pins node (the
-# CAN-Go backend's .nvmrc, which CI also reads) switches to that version.
+# Honour .nvmrc / .node-version, so cd-ing into a repo that pins node
+# switches to that version.
 idiomatic_version_file_enable_tools = ["node"]
 # Leave GOBIN unset so `go install` uses $GOPATH/bin (~/.local/share/go/bin,
 # exported and put on PATH by .shellrc.sh)
